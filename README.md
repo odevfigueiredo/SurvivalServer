@@ -134,6 +134,8 @@ Baixe ou clone o repositório e abra a pasta do projeto.
 ./iniciar_linux.sh
 ```
 
+Para manter os dados em um HD USB e iniciar o servidor automaticamente no Raspberry Pi, siga o [guia de instalação com HD externo](docs/GUIA_DE_INSTALACAO.md#raspberry-pi-com-hd-externo).
+
 Na configuração inicial, defina a senha do **administrador** e, se desejar, crie a conta **`familia`** para acesso de leitura.
 
 Também é possível utilizar os comandos diretamente:
