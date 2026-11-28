@@ -95,6 +95,8 @@ def render(config, output, *, maps_assets=None):
         if not path.is_file():
             continue
         relative = path.relative_to(TEMPLATES)
+        if "__pycache__" in relative.parts or relative.suffix in {".pyc", ".pyo"}:
+            continue
         text = path.read_text(encoding="utf-8")
         text = TOKEN.sub(lambda match: values[match[1]], text)
         # Keep the rescue destination paths aligned with the configured installation tree.

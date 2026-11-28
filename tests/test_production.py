@@ -23,6 +23,26 @@ alerts = load_module("production_alerts", PRODUCTION / "rootfs/opt/survival-nas/
 
 
 class DeploymentTests(unittest.TestCase):
+    def test_render_ignores_python_bytecode(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            templates = base / "templates"
+            cache = templates / "ntfy" / "__pycache__"
+            cache.mkdir(parents=True)
+            source = templates / "ntfy" / "alertas.py"
+            source.write_text("TOPIC = 'survival-admin'\n", encoding="utf-8", newline="\n")
+            (cache / "alertas.cpython-312.pyc").write_bytes(b"\xcb")
+            (source.parent / "alertas.pyc").write_bytes(b"\xcb")
+            (source.parent / "alertas.pyo").write_bytes(b"\xcb")
+
+            output = base / "stage"
+            with patch.object(render, "TEMPLATES", templates):
+                render.render(PRODUCTION / "config.example.json", output)
+
+            rendered = output / "ntfy"
+            self.assertEqual(list(rendered.iterdir()), [rendered / source.name])
+            self.assertEqual((rendered / source.name).read_bytes(), source.read_bytes())
+
     def test_relocation_and_aligned_proxy_hosts(self):
         example = json.loads((PRODUCTION / "config.example.json").read_text(encoding="utf-8"))
         values = {
