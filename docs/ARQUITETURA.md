@@ -38,6 +38,14 @@ O banco relaciona cada objeto a nome, categoria, descrição, tamanho, tipo MIME
 
 O backup cria um snapshot SQLite e abre os objetos listados nesse catálogo enquanto uma transação SQLite impede alterações concorrentes. Cada objeto é conferido durante a cópia, e o ZIP temporário substitui o destino somente após a conclusão. O servidor e os comandos de manutenção coordenam o acesso à pasta de dados por um arquivo SQLite irmão. A restauração obtém acesso exclusivo, extrai e valida em uma pasta temporária e aplica as migrações aditivas antes da troca.
 
+### Biblioteca externa no Linux
+
+Na v0.4.1, a tabela `external_refs` associa uma entrada de `files` à chave da raiz configurada, ao caminho relativo e à assinatura de metadados do arquivo. `scan-external` calcula o SHA-256 na primeira leitura e quando a assinatura muda, com até 100 KB de texto indexado para TXT e Markdown. Arquivos com metadados estáveis preservam o identificador. A remoção de uma referência altera somente o SQLite. Raízes inacessíveis ou uma varredura interrompida preservam o catálogo anterior.
+
+O processo abre arquivos externos para leitura usando descritores de diretório Linux que recusam links simbólicos. São aceitos arquivos regulares, com um único link e no mesmo dispositivo da raiz. Mantenha as árvores publicadas estáveis e livres de montagens aninhadas. Alterações detectadas durante downloads interrompem a resposta e exigem reindexação. Essa verificação não oferece um snapshot do sistema de arquivos. Todos os usuários autenticados podem consultar e baixar o que tiver sido publicado.
+
+O backup nativo mantém usuários, plano e arquivos gerenciados. A cópia temporária do SQLite é compactada após remover referências externas, seus metadados e sessões. O manifesto de backup registra a quantidade de referências omitidas. Faça uma cópia independente dos arquivos externos e reindexe as raízes após restaurar.
+
 ## API
 
 | Método | Rota | Permissão |
@@ -61,14 +69,18 @@ O backup cria um snapshot SQLite e abre os objetos listados nesse catálogo enqu
 | POST | `/api/files/upload` | Admin + CSRF |
 | GET | `/api/files/:id/view` | Autenticado |
 | GET | `/api/files/:id/download` | Autenticado |
-| PUT | `/api/files/:id/metadata` | Admin + CSRF |
-| DELETE | `/api/files/:id` | Admin + CSRF |
+| PUT | `/api/files/:id/metadata` | Admin + CSRF, somente arquivos gerenciados |
+| DELETE | `/api/files/:id` | Admin + CSRF, somente arquivos gerenciados |
 
 A API JSON usa cookie de sessão HttpOnly, SameSite=Strict e expiração em 8 horas. As senhas usam PBKDF2-HMAC-SHA256 com sal aleatório por usuário. **A rede HTTP não é criptografada; senha e conteúdo são visíveis para quem interceptar o tráfego local.**
 
 `/api/files?page=1&page_size=50` retorna `files`, `total`, `page` e `page_size`. A busca por `q` e o filtro por `category` são aplicados antes da paginação. A chamada sem os parâmetros de paginação mantém o formato original e o teto de 500 itens. `/api/manifest` inclui todos os registros.
 
 `/api/access` informa o modo de acesso e a porta em `lan_enabled`, `scheme` e `port`. Cada item de `access_urls` traz `url` e `kind` (`lan` ou `loopback`). A escuta somente em loopback oferece acesso pelo próprio computador. O QR da tela **Acesso na rede** usa um endereço LAN selecionado.
+
+O campo `external` identifica referências no catálogo e no manifesto de arquivos. As rotas de leitura aceitam `Range` também para arquivos externos. Metadados e conteúdo dos originais são mantidos fora das operações de edição do portal.
+
+Com `run --host 127.0.0.1 --public-url`, a aplicação recebe HTTP de um proxy local que termina HTTPS. Ela valida as origens configuradas, emite cookies `Secure` e anuncia no QR a origem HTTPS da sessão. O proxy deve preservar a autoridade do pedido, incluindo porta, e sobrescrever `X-Real-IP`. A aplicação confia no proxy e nos processos locais capazes de conectar ao backend. Mantenha a porta HTTP do backend em loopback.
 
 ## Pesquisa aplicada à versão 0.4
 

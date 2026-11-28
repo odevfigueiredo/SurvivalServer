@@ -125,7 +125,7 @@ No Windows, abra o PowerShell na pasta do projeto. O pacote abaixo copia o progr
 
 ```powershell
 $pacoteSurvival = Join-Path $env:TEMP 'survivalserver-app.tar'
-tar.exe -cf "$pacoteSurvival" server.py static exemplos
+tar.exe -cf "$pacoteSurvival" server.py external_library.py static exemplos
 if ($LASTEXITCODE -eq 0) { scp "$pacoteSurvival" operador@survivalpi.local:survivalserver-app.tar }
 ```
 
@@ -256,9 +256,63 @@ python server.py --data /media/ssd/survival run --lan
 
 As ações `backup`, `verify`, `import-file` e `restore` também aceitam `--data` antes do subcomando.
 
+## Biblioteca externa no NAS
+
+A partir da v0.4.1, o catálogo externo no **Linux** lista arquivos que já estão no NAS, preservando seu local de origem. A biblioteca gerenciada e os uploads continuam disponíveis. O catálogo mostra o tamanho lógico dos arquivos, incluindo os externos.
+
+### Configuração e atualização do índice
+
+1. Confirme que o volume pretendido está montado antes de editar o catálogo. Se o HD estiver ausente e ainda existir um diretório vazio no ponto de montagem, o sistema pode interpretar a árvore vazia como remoção dos arquivos. Monte o volume antes de rodar `scan-external`.
+2. Use `deployment/external-config.example.json` para montar um JSON de configuração local fora do repositório. Cada raiz precisa ser um caminho absoluto e receber uma categoria existente na biblioteca. Selecione somente pastas revisadas. **Qualquer usuário autenticado, inclusive leitor, pode acessar os arquivos e metadados que você publicar.**
+3. Garanta que a conta do serviço possa atravessar os diretórios e ler os arquivos publicados. Mantenha os arquivos de origem e sua edição sob outra conta. Conclua as cópias antes de indexar e antes de liberar a pasta para leitura pelo portal.
+4. Rode a varredura com os mesmos dados, configuração e usuário usados pelo serviço. Aguardar pelo menos 120 segundos desde a última alteração de conteúdo ou permissões evita que os arquivos recentes sejam ignorados. A primeira varredura lê cada arquivo elegível por inteiro. Varreduras seguintes recalculam o SHA-256 dos arquivos alterados.
+
+Exemplos a partir da raiz do projeto, com caminhos ilustrativos:
+
+```bash
+python3 server.py --data /var/lib/survivalserver/dados_survival --external-config /etc/survivalserver/external.json scan-external
+python3 server.py --data /var/lib/survivalserver/dados_survival --external-config /etc/survivalserver/external.json run --lan
+```
+
+A varredura imprime as contagens `added`, `updated`, `unchanged`, `removed` e `skipped`. Serão pesquisáveis os nomes e caminhos relativos e até 100 KB de conteúdo por arquivo TXT ou Markdown. A leitura de ZIM e a extração de texto de PDFs continuam fora do catálogo. Atualize o índice manualmente ao publicar ou remover arquivos. Para alterar a lista de raízes, pare o serviço durante a mudança, faça a varredura com o novo JSON e reinicie com o mesmo JSON. Uma raiz removida da lista sai do catálogo sem apagar os arquivos originais.
+
+### Modelos para uma instalação com systemd
+
+Os scripts requerem Bash, Python 3.10+, systemd e as ferramentas de linha de comando GNU. O primeiro exige `curl` e uma instalação ativa da v0.4.0. O segundo exige `getfacl`, `setfacl` e um volume com suporte a ACL. Prepare uma pasta de backup existente e privada, pertencente a `root`, com espaço livre para os dados gerenciados. Execute em uma janela de manutenção, com cópias e alterações suspensas nas árvores que serão publicadas.
+
+```text
+bash deployment/deploy-nas.sh SOURCE_DIR APP_DIR DATA_DIR BACKUP_DIR [HTTPS_PUBLIC_URL ...]
+bash deployment/index-nas.sh APP_DIR DATA_DIR BACKUP_DIR ROOTS_JSON
+```
+
+Substitua os argumentos pelos caminhos absolutos reais e execute com `sudo`. `SOURCE_DIR` aponta para o código v0.4.1, `APP_DIR` para o código instalado e `DATA_DIR` para a pasta que contém `server.sqlite3`. `ROOTS_JSON` é o arquivo local com as raízes revisadas.
+
+- `SURVIVAL_SERVICE`, `SURVIVAL_SERVICE_USER` e `SURVIVAL_EXTERNAL_CONFIG` ajustam a unidade existente, o usuário não privilegiado e o caminho local da configuração. Os padrões são `survival-server.service`, `survivalserver` e `/etc/survival-server-external.json`. Para a unidade criada na seção do Pi, informe `SURVIVAL_SERVICE=survivalserver.service` e o usuário que você configurou.
+- `SURVIVAL_STORAGE_CHECK` permite apontar para um verificador local do volume. O script chama esse executável absoluto com o argumento `check`. Confira a montagem antes de iniciar a manutenção.
+- A implantação começa com a lista de raízes vazia, salva o ZIP gerenciado e preserva o código anterior. Pode usar `SURVIVAL_PORT`, `SURVIVAL_MAX_UPLOAD_MB` e, com HTTPS, `SURVIVAL_TLS_CA`. O teste com proxy usa a primeira origem HTTPS e requer que ela também responda pelo loopback. Valide as demais origens configuradas no navegador. Sem proxy, `SURVIVAL_BIND=0.0.0.0` habilita HTTP na LAN confiável. A escuta padrão dos modelos é `127.0.0.1`.
+- A primeira publicação exige `PUBLICAR`, salva as ACLs e configura a conta do serviço para leitura dos arquivos publicados. As máscaras existentes são preservadas. Se impedirem a leitura, revise as ACLs antes de tentar novamente. A publicação inicial indexa sem o intervalo de 120 segundos porque a aplicação das ACLs altera os metadados. Mantenha as árvores sem gravação durante toda essa etapa. O script tenta restaurar as ACLs, a configuração e o catálogo anterior se a publicação falhar. As cópias privadas são preservadas para conferência manual.
+
+### HTTPS por proxy local
+
+O HTTPS é opcional e termina em um proxy já configurado, com certificado reconhecido pelos clientes. Use uma origem que inclua a porta quando ela for diferente de 443. O proxy deve encaminhar para o loopback, preservar o `Host` da requisição e sobrescrever `X-Real-IP` com o endereço da conexão. Em Nginx, use `proxy_set_header Host $http_host` e `proxy_set_header X-Real-IP $remote_addr`. Use um host dedicado ao portal, pois os cookies de navegador são compartilhados entre portas do mesmo host. Evite disponibilizar o backend a processos locais não confiáveis.
+
+```bash
+python3 server.py --data /var/lib/survivalserver/dados_survival \
+  --external-config /etc/survivalserver/external.json \
+  run --host 127.0.0.1 --port 8765 --public-url https://survival.example:8443
+```
+
+Repita `--public-url` se houver mais de uma origem permitida. O portal anuncia o endereço HTTPS da sessão na tela **Acesso na rede** e usa cookies `Secure` nesse modo.
+
+### Backup e retorno à v0.4.0
+
+O backup nativo inclui o SQLite e o acervo gerenciado, sem os itens externos. Faça uma cópia independente das raízes do NAS. Para restaurar o acervo gerenciado, pare o serviço, restaure em uma pasta validada e reindexe a partir da configuração local. Confira o catálogo e os hashes com `doctor` usando `--external-config`.
+
+Para voltar à v0.4.0 depois de indexar, pare o serviço, preserve a pasta de dados atual e gere um ZIP gerenciado com a v0.4.1. Restaure o ZIP em outra pasta e verifique os dados com `doctor` antes de iniciar a versão anterior nessa pasta. Preserve a configuração anterior do serviço. O banco com referências externas deve ficar reservado à v0.4.1.
+
 ## Segurança e limitações
 
-- O aplicativo usa HTTP, **não HTTPS**. Em uma rede local, outras pessoas que consigam observar o tráfego podem visualizar logins e arquivos. Use apenas redes privadas confiáveis, com WPA2/WPA3. Não compartilhe informações confidenciais, senhas pessoais, cartões ou prontuários.
+- O acesso direto usa HTTP. Na rede local, quem conseguir observar o tráfego pode visualizar logins e arquivos. Use redes privadas confiáveis com WPA2/WPA3. A opção HTTPS exige o proxy local descrito acima.
 - **Não abra a porta 8765 na internet**, não configure port forwarding e não coloque o servidor em uma DMZ.
 - Este é um protótipo para uso familiar em rede local, **não foi auditado profissionalmente** e utiliza a biblioteca `http.server`, que a documentação Python não recomenda para servidores públicos/produção.
 - A senha `familia` pode ser compartilhada com os leitores, porém prefira usuários distintos quando necessário.

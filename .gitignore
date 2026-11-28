@@ -1,1 +1,19 @@
 /docs
+
+# Dados da instalação, cópias e configurações locais
+__pycache__/
+*.py[cod]
+/dados_survival/
+/dados_survival.anterior_*/
+*.sqlite3
+*.sqlite3-*
+*.zip
+*.bgc
+*.log
+*.part
+*.key
+*.pem
+.env
+.env.*
+!.env.example
+/deployment/external-config.local.json

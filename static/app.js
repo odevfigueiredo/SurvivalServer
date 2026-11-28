@@ -204,7 +204,8 @@ function fileCard(file) {
   link.href = `/api/files/${file.id}/download`;
   link.download = file.filename;
   actions.append(link);
-  if (session.role === 'admin') {
+  if (file.external) actions.append(text('small', '', 'Acervo externo · somente leitura'));
+  if (session.role === 'admin' && !file.external) {
     actions.append(btn('Editar', () => editFile(file)));
     actions.append(btn('Excluir', () => deleteFile(file), 'file-action danger'));
   }

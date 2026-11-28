@@ -1,0 +1,6 @@
+{
+  "roots": [
+    {"path": "/srv/biblioteca-exemplo/documentos", "category": "Documentos"},
+    {"path": "/srv/biblioteca-exemplo/manuais", "category": "Manuais"}
+  ]
+}

@@ -57,7 +57,7 @@
           </div>
           <div class="stats-grid">
             <div class="stat-card"><div class="stat-icon red">▤</div><span>ARQUIVOS NA BASE</span><strong id="statFiles">0</strong><small>Materiais disponíveis</small></div>
-            <div class="stat-card"><div class="stat-icon amber">▣</div><span>ESPAÇO UTILIZADO</span><strong id="statBytes">0 B</strong><small>Armazenamento local</small></div>
+            <div class="stat-card"><div class="stat-icon amber">▣</div><span>TAMANHO DO ACERVO</span><strong id="statBytes">0 B</strong><small>Inclui arquivos externos</small></div>
             <button class="stat-card portal-stat-link admin-only" data-go="accounts" hidden><span class="stat-icon green" aria-hidden="true">◎</span><span>ADMINISTRAÇÃO</span><strong>Contas e acessos <span aria-hidden="true">↗</span></strong></button>
           </div>
           <div class="section-row"><div><h2>Biblioteca de sobrevivência</h2><p>Explore seus arquivos por categoria</p></div><button class="text-btn" data-go="library">Ver biblioteca completa →</button></div>
@@ -80,7 +80,7 @@
           <div class="intro-line">PLANEJAMENTO COMPARTILHADO</div>
           <h1>Plano de <span>emergência.</span></h1>
           <p class="lead">Registre contatos, locais de encontro e ações prioritárias. A família pode consultar o plano na rede local mesmo sem internet.</p>
-          <div class="warning-box"><strong>Privacidade na rede local</strong><p>Dados deste painel trafegam por HTTP sem criptografia. Não registre senhas, números de documentos ou dados médicos sigilosos aqui. Para documentos privados, use o Arca Offline.</p></div>
+          <div class="warning-box"><strong>Privacidade na rede local</strong><p>Se a conexão usa HTTP, os dados trafegam sem criptografia. Não registre senhas, números de documentos ou dados médicos sigilosos aqui. Para documentos privados, use o Arca Offline.</p></div>
           <div class="emergency-grid" id="emergencyCards"></div>
         </section>
         <section id="page-health" class="page admin-only" hidden>
@@ -104,7 +104,7 @@
               <li>Se houver mais de um endereço, confirme o IPv4 da conexão Wi-Fi ou Ethernet com <code>ipconfig</code> no Windows ou <code>ip -4 addr</code> no Linux.</li>
             </ul>
           </details>
-          <p class="portal-local-note">O acesso usa HTTP. Use uma rede de confiança e mantenha o servidor fora da internet pública.</p>
+          <p class="portal-local-note">Em conexões HTTP, o tráfego fica sem criptografia. Use uma rede de confiança e mantenha o servidor fora da internet pública.</p>
         </section>
         <section id="page-accounts" class="page admin-only" hidden>
           <div class="portal-page-heading"><h1>Contas e <span>acessos</span></h1><p class="lead">Gerencie quem pode consultar ou administrar o servidor nos dispositivos da rede.</p></div>
@@ -133,7 +133,7 @@
           </div>
         </section>
       </main>
-      <footer class="footer"><span>Survival Server <b>0.4</b></span><span>Python · SQLite</span></footer>
+      <footer class="footer"><span>Survival Server <b>0.4.1</b></span><span>Python · SQLite</span></footer>
     </div>
   </div>
 

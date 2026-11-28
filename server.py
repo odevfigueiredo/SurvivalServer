@@ -31,7 +31,9 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-APP_VERSION = "0.4.0"
+import external_library as ext
+
+APP_VERSION = "0.4.1"
 ROOT = Path(__file__).resolve().parent
 DEFAULT_DATA = ROOT / "dados_survival"
 STATIC_TYPES = {
@@ -65,6 +67,10 @@ CREATE TABLE IF NOT EXISTS files (
   id TEXT PRIMARY KEY, filename TEXT NOT NULL, mime TEXT NOT NULL,
   size INTEGER NOT NULL, sha256 TEXT NOT NULL, category TEXT NOT NULL,
   description TEXT NOT NULL, search_text TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS external_refs (
+  id TEXT PRIMARY KEY, root_key TEXT NOT NULL, relative_path TEXT NOT NULL,
+  stamp TEXT NOT NULL, UNIQUE(root_key, relative_path)
 );
 CREATE INDEX IF NOT EXISTS idx_files_category ON files(category);
 CREATE INDEX IF NOT EXISTS idx_files_date ON files(created_at);
@@ -339,7 +345,9 @@ def import_file(data, path, category="Outros", description=""):
 
 
 def file_dict(row):
-    return {key: row[key] for key in FILE_COLUMNS}
+    result = {key: row[key] for key in FILE_COLUMNS}
+    result["external"] = bool(row["external"]) if "external" in row.keys() else False
+    return result
 
 
 def list_files(data, query="", category="", *, limit=500, offset=0, include_total=False):
@@ -353,7 +361,7 @@ def list_files(data, query="", category="", *, limit=500, offset=0, include_tota
         where.append("(filename LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\' OR search_text LIKE ? ESCAPE '\\')")
         values.extend([f"%{escaped}%"] * 3)
     filtered = "FROM files" + (" WHERE " + " AND ".join(where) if where else "")
-    sql = f"SELECT {','.join(FILE_COLUMNS)} {filtered} ORDER BY created_at DESC,id DESC"
+    sql = f"SELECT {','.join(FILE_COLUMNS)}, EXISTS(SELECT 1 FROM external_refs e WHERE e.id=files.id) AS external {filtered} ORDER BY created_at DESC,id DESC"
     page_values = values
     if limit is not None:
         sql += " LIMIT ? OFFSET ?"
@@ -377,7 +385,7 @@ def get_file(data, file_id):
     if not re.fullmatch(r"[0-9a-f]{32}", file_id):
         return None
     with contextlib.closing(connect(data)) as con:
-        row = con.execute("SELECT * FROM files WHERE id=?", (file_id,)).fetchone()
+        row = con.execute("SELECT *, EXISTS(SELECT 1 FROM external_refs e WHERE e.id=files.id) AS external FROM files WHERE id=?", (file_id,)).fetchone()
     return file_dict(row) if row else None
 
 
@@ -390,6 +398,12 @@ def write_backup_entry(archive, path, name):
             digest.update(chunk)
             size += len(chunk)
     return {"sha256": digest.hexdigest(), "bytes": size}
+
+
+def has_external_catalog(connection):
+    return connection.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='external_refs'"
+    ).fetchone() is not None
 
 
 def backup_data(data, output):
@@ -405,16 +419,31 @@ def backup_data(data, output):
         with tempfile.TemporaryDirectory() as temp, contextlib.closing(connect(data)) as guard:
             # Prevent catalog writes and deletions while copying the matching objects.
             guard.execute("BEGIN IMMEDIATE")
-            catalog = guard.execute("SELECT id,filename,sha256,size FROM files ORDER BY id").fetchall()
+            has_external = has_external_catalog(guard)
+            managed_only = " WHERE id NOT IN (SELECT id FROM external_refs)" if has_external else ""
+            catalog = guard.execute(f"SELECT id,filename,sha256,size FROM files{managed_only} ORDER BY id").fetchall()
             db_copy = Path(temp) / "server.sqlite3"
+            omitted = 0
             with contextlib.closing(connect(data)) as src, contextlib.closing(sqlite3.connect(db_copy)) as dst:
                 src.backup(dst)
+                dst.execute("PRAGMA secure_delete=ON")
                 dst.execute("DELETE FROM sessions")
+                if has_external:
+                    omitted = dst.execute("DELETE FROM files WHERE id IN (SELECT id FROM external_refs)").rowcount
+                    dst.execute("DELETE FROM external_refs")
                 dst.commit()
+                if has_external:
+                    # Also discard free pages left by previous scans of external roots.
+                    dst.execute("VACUUM")
             if db_copy.stat().st_size + sum(row["size"] for row in catalog) > MAX_BACKUP_BYTES:
                 raise ValueError("O backup excede o limite de 200 GiB")
             entries = {}
-            manifest = {"format": "survival-server-backup-v1", "created_utc": dt.datetime.now(dt.timezone.utc).isoformat(), "entries": entries}
+            manifest = {
+                "format": "survival-server-backup-v1",
+                "created_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
+                "entries": entries,
+                "external_catalog_omitted": omitted,
+            }
             fd, temp_name = tempfile.mkstemp(prefix=".survival-backup-", suffix=".tmp", dir=output.parent)
             tmp_zip = Path(temp_name)
             try:
@@ -501,6 +530,7 @@ def restore_locked(data, archive):
                 entry = entries.get(f"objetos/{file_id}")
                 if entry is None or entry["sha256"] != digest or entry["bytes"] != size:
                     raise ValueError(f"Objeto ausente ou divergente no catálogo do backup: {file_id}")
+            con.execute("DROP TABLE IF EXISTS external_refs")
             con.execute("DELETE FROM sessions")
             con.commit()
         ensure_db(stage)
@@ -520,18 +550,28 @@ def restore_locked(data, archive):
             shutil.rmtree(stage)
 
 
-def verify_data(data):
+def verify_data(data, roots=None):
     dbpath, objects = data_paths(data)
     if not dbpath.exists():
         raise ValueError("Servidor nao inicializado")
     failures = []
     with contextlib.closing(connect(data)) as con:
         con.execute("BEGIN IMMEDIATE")
-        rows = con.execute("SELECT id,filename,sha256,size FROM files").fetchall()
+        external = ("e.root_key,e.relative_path,e.stamp FROM files LEFT JOIN external_refs e ON e.id=files.id"
+                    if has_external_catalog(con) else "NULL AS root_key FROM files")
+        rows = con.execute(f"SELECT files.id,files.filename,files.sha256,files.size,{external}").fetchall()
         for row in rows:
             file_id = row["id"]
             if not isinstance(file_id, str) or not re.fullmatch(r"[0-9a-f]{32}", file_id):
                 failures.append(row["filename"] + " (identificador inválido)")
+                continue
+            if row["root_key"] is not None:
+                try:
+                    with ext.open_file(roots or {}, row) as stream:
+                        if ext.digest(stream) != row["sha256"] or ext.stamp(os.fstat(stream.fileno())) != row["stamp"]:
+                            failures.append(row["filename"] + " (externo alterado)")
+                except (OSError, ValueError):
+                    failures.append(row["filename"] + " (externo indisponível ou alterado; reindexe)")
                 continue
             path = objects / file_id
             try:
@@ -578,16 +618,40 @@ class LoginLimiter:
             self.bad.pop(ip, None)
 
 
+def https_origin(url):
+    if not re.fullmatch(r"https://(?:[a-zA-Z0-9.-]+|\[[a-fA-F0-9:.]+\])(?::[0-9]+)?", url):
+        raise ValueError("Informe uma origem HTTPS sem caminho, como https://survival.example:8443")
+    parsed = urllib.parse.urlsplit(url)
+    port = parsed.port
+    if port == 0:
+        raise ValueError("Porta da origem HTTPS inválida")
+    host = parsed.hostname
+    if ":" in host:
+        host = f"[{ipaddress.IPv6Address(host).compressed}]"
+    elif len(host) > 253 or any(not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+                                for label in host.split(".")):
+        raise ValueError("Host da origem HTTPS inválido")
+    return f"https://{host}:{port}" if port not in (None, 443) else f"https://{host}"
+
+
 class SurvivalHTTPServer(ThreadingHTTPServer):
     daemon_threads = False
     allow_reuse_address = True
 
-    def __init__(self, address, data, upload_limit_mb=512):
+    def __init__(self, address, data, upload_limit_mb=512, *, roots=None, public_urls=()):
         self.data_dir = Path(data).resolve()
+        self.roots = roots or {}
+        self.public_urls = tuple(dict.fromkeys(https_origin(url) for url in public_urls))
+        if self.public_urls and address[0] != "127.0.0.1":
+            raise ValueError("Proxy exige loopback")
         self._storage = contextlib.ExitStack()
         with contextlib.ExitStack() as startup:
             startup.enter_context(data_access(self.data_dir))
             ensure_db(self.data_dir)
+            with contextlib.closing(connect(self.data_dir)) as con:
+                indexed = {r[0] for r in con.execute("SELECT DISTINCT root_key FROM external_refs")}
+            if not indexed <= self.roots.keys():
+                raise ValueError("Raízes externas ausentes; reindexe com a configuração correta")
             self.upload_limit = int(upload_limit_mb) * 1024 * 1024
             self.login_limiter = LoginLimiter()
             super().__init__(address, SurvivalHandler)
@@ -605,9 +669,35 @@ class SurvivalHandler(BaseHTTPRequestHandler):
     sys_version = ""
     timeout = 30
 
+    def log_request(self, code="-", size="-"):
+        if isinstance(code, HTTPStatus):
+            code = code.value
+        method = getattr(self, "command", None) or "-"
+        path = getattr(self, "path", "-").partition("?")[0]
+        self.log_message('"%s %s %s" %s %s', method, path, self.request_version, code, size)
+
     def log_message(self, fmt, *args):
         safe = re.sub(r"[\x00-\x1f\x7f]", "?", fmt % args)
-        print(f"[{dt.datetime.now().strftime('%H:%M:%S')}] {self.client_address[0]} {safe}")
+        print(f"[{dt.datetime.now().strftime('%H:%M:%S')}] {self._client_ip()} {safe}")
+
+    def _proxy_origin(self):
+        headers = getattr(self, "headers", None)
+        if headers is not None and self.client_address[0] == "127.0.0.1":
+            hosts = headers.get_all("Host", [])
+            if len(hosts) == 1:
+                with contextlib.suppress(ValueError):
+                    origin = https_origin("https://" + hosts[0])
+                    if origin in self.server.public_urls:
+                        return origin
+        return None
+
+    def _client_ip(self):
+        if self.server.public_urls and self._proxy_origin():
+            clients = self.headers.get_all("X-Real-IP", [])
+            if len(clients) == 1 and "%" not in clients[0]:
+                with contextlib.suppress(ValueError):
+                    return str(ipaddress.ip_address(clients[0]))
+        return self.client_address[0]
 
     def _headers(self, code, ctype="application/json; charset=utf-8", length=0, more=None):
         self.send_response(code)
@@ -621,6 +711,8 @@ class SurvivalHandler(BaseHTTPRequestHandler):
         headers = {"Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}
         headers.update(more or {})
         for key, val in headers.items():
+            if key.lower() == "set-cookie" and self.server.public_urls:
+                val = str(val) + "; Secure"
             self.send_header(key, str(val))
         self.end_headers()
 
@@ -635,6 +727,8 @@ class SurvivalHandler(BaseHTTPRequestHandler):
 
     def _host_valid(self):
         host = self.headers.get("Host", "")
+        if self.server.public_urls:
+            return self._proxy_origin() is not None
         try:
             parsed = urllib.parse.urlsplit("http://" + host)
             name = (parsed.hostname or "").lower()
@@ -651,6 +745,11 @@ class SurvivalHandler(BaseHTTPRequestHandler):
         origin = self.headers.get("Origin")
         if not origin:
             return True
+        if self.server.public_urls:
+            try:
+                return https_origin(origin) == self._proxy_origin()
+            except ValueError:
+                return False
         return origin in ("http://" + self.headers.get("Host", ""), "https://" + self.headers.get("Host", ""))
 
     def _body_json(self, limit=MAX_JSON):
@@ -737,6 +836,14 @@ class SurvivalHandler(BaseHTTPRequestHandler):
                 return self._manage_user(method, urllib.parse.unquote(user_path[1]))
         self._session()
         if method == "GET" and path == "/api/access":
+            if self.server.public_urls:
+                url = self._proxy_origin()
+                return self._json(200, {
+                    "access_urls": [{"url": url, "kind": "lan"}],
+                    "lan_enabled": True,
+                    "scheme": "https",
+                    "port": urllib.parse.urlsplit(url).port or 443,
+                })
             return self._json(200, access_info(self.server.server_address, self.connection.getsockname()[0]))
         if method == "GET" and path == "/api/stats":
             return self._json(200, stats(self.server.data_dir))
@@ -756,7 +863,7 @@ class SurvivalHandler(BaseHTTPRequestHandler):
             return self._json(200, diagnostics(self.server.data_dir))
         if method == "POST" and path == "/api/verify":
             self._session(admin=True,csrf=True)
-            total, failures = verify_data(self.server.data_dir)
+            total, failures = verify_data(self.server.data_dir,self.server.roots)
             return self._json(200, {"ok": len(failures)==0, "files":total, "failures":failures[:100], "truncated":len(failures)>100})
         if method == "GET" and path == "/api/audit":
             self._session(admin=True)
@@ -799,6 +906,9 @@ class SurvivalHandler(BaseHTTPRequestHandler):
                 except ValueError as exc:
                     raise ApiError(400, str(exc))
                 with contextlib.closing(connect(self.server.data_dir)) as con:
+                    con.execute("BEGIN IMMEDIATE")
+                    if con.execute("SELECT 1 FROM external_refs WHERE id=?", (file_id,)).fetchone():
+                        raise ApiError(403, "Metadados externos gerenciados pela indexação")
                     res = con.execute("UPDATE files SET category=?, description=? WHERE id=?", (cat, description, file_id))
                     con.commit()
                 if res.rowcount == 0:
@@ -814,7 +924,7 @@ class SurvivalHandler(BaseHTTPRequestHandler):
         self.wfile.write(content)
 
     def _login(self):
-        ip = self.client_address[0]
+        ip = self._client_ip()
         if self.server.login_limiter.is_blocked(ip):
             raise ApiError(429, "Muitas tentativas. Aguarde cinco minutos")
         obj = self._body_json()
@@ -911,15 +1021,34 @@ class SurvivalHandler(BaseHTTPRequestHandler):
         return self._json(201, {"ok": True, "id": file_id})
 
     def _send_file(self, file_id, inline=False):
-        meta = get_file(self.server.data_dir, file_id)
-        if not meta:
+        with contextlib.closing(connect(self.server.data_dir)) as con:
+            row = con.execute(
+                "SELECT f.filename,f.mime,f.size,e.root_key,e.relative_path,e.stamp FROM files f "
+                "LEFT JOIN external_refs e ON e.id=f.id WHERE f.id=?", (file_id,),
+            ).fetchone()
+        if not row:
             raise ApiError(404, "Arquivo nao encontrado")
-        path = self.server.data_dir / "objetos" / file_id
-        if not path.is_file() or path.is_symlink():
-            raise ApiError(404, "Arquivo ausente no armazenamento")
-        size = path.stat().st_size
-        if size != meta["size"]:
-            raise ApiError(409, "Integridade do tamanho do arquivo nao confere")
+        try:
+            if row["root_key"] is not None:
+                stream = ext.open_file(self.server.roots, row)
+            else:
+                path = self.server.data_dir / "objetos" / file_id
+                if path.is_symlink() or not path.is_file():
+                    raise FileNotFoundError(path)
+                stream = path.open("rb")
+        except ValueError as exc:
+            raise ApiError(409, "Arquivo externo alterado ou indisponível; reindexe") from exc
+        except OSError as exc:
+            raise ApiError(404, "Arquivo indisponível") from exc
+        with stream:
+            current = os.fstat(stream.fileno())
+            if current.st_size != row["size"]:
+                raise ApiError(409, "Integridade do tamanho do arquivo nao confere")
+            if row["stamp"] is not None and ext.stamp(current) != row["stamp"]:
+                raise ApiError(409, "Arquivo externo alterado; reindexe")
+            self._send_stream(stream, row, current.st_size, inline)
+
+    def _send_stream(self, stream, meta, size, inline):
         safe_inline = inline and meta["mime"] in INLINE_MIMES
         disposition = "inline" if safe_inline else "attachment"
         filename = meta["filename"]
@@ -952,19 +1081,22 @@ class SurvivalHandler(BaseHTTPRequestHandler):
         remaining = end - start + 1
         self._headers(code, meta["mime"], remaining, headers)
         try:
-            with path.open("rb") as f:
-                f.seek(start)
-                while remaining:
-                    chunk = f.read(min(1024 * 1024, remaining))
-                    if not chunk:
-                        break
-                    self.wfile.write(chunk)
-                    remaining -= len(chunk)
-        except (BrokenPipeError, ConnectionResetError):
-            pass
+            stream.seek(start)
+            while remaining:
+                chunk = stream.read(min(1024 * 1024, remaining))
+                if not chunk or (meta["stamp"] is not None and ext.stamp(os.fstat(stream.fileno())) != meta["stamp"]):
+                    self.close_connection = True
+                    return
+                self.wfile.write(chunk)
+                remaining -= len(chunk)
+        except OSError:
+            self.close_connection = True
 
     def _delete(self, file_id):
         with contextlib.closing(connect(self.server.data_dir)) as con:
+            con.execute("BEGIN IMMEDIATE")
+            if con.execute("SELECT 1 FROM external_refs WHERE id=?", (file_id,)).fetchone():
+                raise ApiError(403, "Exclusão de arquivo externo bloqueada")
             r = con.execute("DELETE FROM files WHERE id=?", (file_id,))
             con.commit()
         if r.rowcount == 0:
@@ -1038,6 +1170,7 @@ def access_info(binding, connection_host=None):
 def main(argv=None):
     p = argparse.ArgumentParser(description="Survival Server - biblioteca offline para sua familia")
     p.add_argument("--data", type=Path, default=DEFAULT_DATA, help="Pasta de dados (padrao: ./dados_survival)")
+    p.add_argument("--external-config", type=Path, help="JSON de raízes externas autorizadas (Linux)")
     sp = p.add_subparsers(dest="cmd", required=True)
     init = sp.add_parser("init", help="Configurar usuarios e biblioteca inicial")
     init.add_argument("--vazio", action="store_true", help="Nao importar os guias de exemplo")
@@ -1050,6 +1183,9 @@ def main(argv=None):
     run.add_argument("--host", default=None, help="IP ao qual vincular (avancado)")
     run.add_argument("--port", type=int, default=8765)
     run.add_argument("--max-upload-mb", type=int, default=512)
+    run.add_argument("--public-url", action="append", default=[], help="Origem HTTPS atendida por proxy local; repetível")
+    scan = sp.add_parser("scan-external", help="Atualizar o catálogo externo por referência (Linux)")
+    scan.add_argument("--settle-seconds", type=int, default=120, help="Idade mínima dos arquivos em segundos")
     imp = sp.add_parser("import-file", help="Importar arquivo, inclusive ZIM grande")
     imp.add_argument("path", type=Path)
     imp.add_argument("--category", choices=CATEGORIES, default="Outros")
@@ -1071,6 +1207,7 @@ def main(argv=None):
         if previous:
             print(f"Dados anteriores preservados em: {previous}")
         return 0
+    args.roots = ext.load_config(args.external_config, data, CATEGORIES, ROOT) if args.external_config else {}
     if args.cmd in ("run", "backup"):
         return run_command(p, args, data)
     with data_access(data):
@@ -1116,19 +1253,30 @@ def run_command(p, args, data):
                 p.error("Senhas nao coincidem")
             add_user(data, args.username, pw, args.role)
             print("Usuario criado")
+        elif args.cmd == "scan-external":
+            if not args.external_config or args.settle_seconds < 0:
+                p.error("Informe --external-config e tempo não negativo")
+            ensure_db(data)
+            result = ext.scan(data, args.roots, connect, safe_filename, args.settle_seconds)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
         elif args.cmd == "run":
             if args.port < 1024 or args.port > 65535 or args.max_upload_mb <= 0:
                 p.error("Porta deve ser 1024..65535 e upload positivo")
             host = args.host or ("0.0.0.0" if args.lan else "127.0.0.1")
-            server = SurvivalHTTPServer((host, args.port), data, args.max_upload_mb)
+            server = SurvivalHTTPServer((host, args.port), data, args.max_upload_mb,
+                                        roots=args.roots, public_urls=args.public_url)
             print(f"\nSURVIVAL SERVER {APP_VERSION}")
-            access = access_info(server.server_address)
-            for entry in access["access_urls"]:
-                label = "Rede local" if entry["kind"] == "lan" else "Este computador"
-                print(f"{label}: {entry['url']}")
-            if access["lan_enabled"] and not any(entry["kind"] == "lan" for entry in access["access_urls"]):
-                print("Nenhum IPv4 local encontrado. Consulte ipconfig (Windows) ou ip -4 addr (Linux).")
-            print("AVISO: HTTP local nao e criptografado. Use somente Wi-Fi de confianca; NUNCA exponha a internet.")
+            if server.public_urls:
+                for url in server.public_urls:
+                    print(f"Endereço HTTPS no proxy local: {url}")
+            else:
+                access = access_info(server.server_address)
+                for entry in access["access_urls"]:
+                    label = "Rede local" if entry["kind"] == "lan" else "Este computador"
+                    print(f"{label}: {entry['url']}")
+                if access["lan_enabled"] and not any(entry["kind"] == "lan" for entry in access["access_urls"]):
+                    print("Nenhum IPv4 local encontrado. Consulte ipconfig (Windows) ou ip -4 addr (Linux).")
+                print("AVISO: HTTP local nao e criptografado. Use somente Wi-Fi de confianca; NUNCA exponha a internet.")
             print("Para parar: Ctrl+C\n")
             try:
                 server.serve_forever(poll_interval=0.2)
@@ -1145,12 +1293,12 @@ def run_command(p, args, data):
             print(f"Backup gerado: {output} ({qty} itens incluindo banco de dados). ATENCAO: NAO CRIPTOGRAFADO")
         elif args.cmd == "doctor":
             report=diagnostics(data)
-            total,failures=verify_data(data)
+            total,failures=verify_data(data, args.roots)
             report["verified_files"]=total;report["failed_hashes"]=failures
             print(json.dumps(report,ensure_ascii=False,indent=2))
             return 0 if report["sqlite_integrity"]=="ok" and not failures else 2
         elif args.cmd == "verify":
-            total, failures = verify_data(data)
+            total, failures = verify_data(data, args.roots)
             print(f"Verificados: {total} arquivo(s). Falhas: {len(failures)}")
             for failure in failures:
                 print("-", failure)
