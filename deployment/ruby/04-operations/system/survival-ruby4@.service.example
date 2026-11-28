@@ -1,0 +1,22 @@
+[Unit]
+Description=Survival Ruby 4.0 (%i)
+After=survival-ruby-status.service
+
+[Service]
+Type=oneshot
+User=@OPERATOR@
+Group=@OPERATOR_GROUP@
+EnvironmentFile=/etc/survival-ruby/ruby4.conf
+ExecStart=@COMMAND@
+RuntimeDirectory=survival-ruby4
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+StateDirectory=survival-ruby4
+StateDirectoryMode=0700
+UMask=0077
+Nice=10
+IOSchedulingClass=best-effort
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true

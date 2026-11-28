@@ -1,5 +1,26 @@
 # Registro de alterações
 
+## Ruby 4.0 — Operações e central familiar
+
+- Painel administrativo com saúde do HD, SMART, energia, alertas no portal, transferências e inventário. Modelos de coleta, backup Restic, verificação SHA-256 e ingestão de cartografia bruta do IBGE.
+- Quadro familiar com confirmação de segurança, checklist e suprimentos. Favoritos de mapas ficam vinculados à conta. O Plano Familiar anterior continua disponível.
+- Galeria atualizada após validar a etapa final no Edge. As oito capturas usam dados sintéticos e máscaras opacas em endereços e QR.
+
+## Ruby 3.0 — Catálogo ZIM
+
+- Visual Ruby consolidado e filtros por categoria nos serviços do NAS. Catálogo ZIM disponível para leitores e administradores a partir de um snapshot da coleta.
+- A busca ignora arquivos parciais, links e arquivos menores que o cabeçalho esperado. A coleta é limitada a 2.000 ZIMs e 30.000 entradas.
+
+## Ruby Global 2.0 — Tema do portal
+
+- Tema Ruby no login, navegação, módulos e diálogos. Busca na lista de serviços do NAS. O patch altera apenas CSS e JavaScript Ruby.
+
+## Ruby Edition 1.0 — Painel e telemetria
+
+- Painel escuro com ícones locais, busca, filtros, favoritos e recentes por navegador e conta. Telemetria administrativa de HD, RAM, temperatura e portas, com coleta em intervalos de cerca de 20 segundos.
+
+Os quatro deltas foram aplicados em sequência sobre o NAS 0.4.2. A versão da API permanece em **0.4.2**. Os comandos, dependências e procedimentos de rollback estão no [guia das etapas Ruby](deployment/ruby/README.md). A validação usou cópias descartáveis, navegador em loopback e simulações de tarefas Linux. Os serviços de produção e o Raspberry Pi exigem validação no ambiente de destino.
+
 ## 0.4.2 — Portal NAS e miniaturas
 
 - Biblioteca em grade ou lista, com prévias de imagens de até 8 MiB e da primeira página de PDFs a até 320 px no Linux.

@@ -104,3 +104,9 @@ A grade solicita prévias sob demanda. Para imagens PNG, JPEG, WebP e GIF de at�
 2. Teste de JavaScript: `node --check static/app.js`, quando Node estiver disponível.
 3. Teste funcional de navegador opcional com Playwright, usando Chromium instalado pelo Playwright ou Edge com `python tests/test_browser_smoke.py --channel msedge`.
 4. Teste real: desligue a internet mantendo Wi-Fi, abra em dois celulares, pesquise, baixe, faça upload, verifique hashes e restaure backup em pasta temporária.
+
+## Portal Ruby
+
+As rotas `GET /api/ruby-status` e `GET /api/ruby4-ops` conferem a sessão administrativa e a validade temporal dos snapshots de coleta. `GET /api/ruby-zim` expõe a parte do catálogo a leitores e administradores. A API de saúde continua informando 0.4.2. `GET /api/ruby4-family` exige autenticação e `POST /api/ruby4-family` também valida CSRF.
+
+A central armazena mensagens, checklist, suprimentos e JSON de favoritos em `ruby-family.sqlite3`. O plano anterior permanece em `server.sqlite3`. A cópia de favoritos é endereçada pela conta e sua geração de criação/exclusão. Os scripts de coleta, verificação, Restic e cartografia operam do lado do host e alimentam o painel por arquivos JSON privados da instalação. Consulte o [guia Ruby](../deployment/ruby/README.md) para implantação, rollback e escopo do backup.

@@ -1,0 +1,8 @@
+[Unit]
+Description=Agenda Survival Ruby 4.0 (%i)
+
+[Timer]
+@SCHEDULE@
+
+[Install]
+WantedBy=timers.target

@@ -1,10 +1,10 @@
-<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&amp;color=0:0B1220,100:4F46E5&amp;height=190&amp;section=header&amp;text=Survival%20Server&amp;fontSize=47&amp;fontColor=ffffff&amp;animation=fadeIn&amp;fontAlignY=35&amp;desc=Sua%20biblioteca%20offline%2C%20dispon%C3%ADvel%20na%20rede%20local&amp;descAlignY=58&amp;descSize=17" alt="Survival Server" />
+<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&amp;color=0:140E18,100:982B49&amp;height=190&amp;section=header&amp;text=Survival%20Server&amp;fontSize=47&amp;fontColor=ffffff&amp;animation=fadeIn&amp;fontAlignY=35&amp;desc=Sua%20biblioteca%20offline%2C%20dispon%C3%ADvel%20na%20rede%20local&amp;descAlignY=58&amp;descSize=17" alt="Survival Server" />
 
 <div align="center">
   <p><strong>Biblioteca digital, plano familiar e ferramentas de recuperação para acessar informações essenciais sem internet.</strong></p>
   <p>
-    <img src="https://img.shields.io/badge/Status-Em_desenvolvimento-4F46E5?style=for-the-badge" alt="Status: em desenvolvimento" />
-    <img src="https://img.shields.io/badge/Vers%C3%A3o-0.4-C56744?style=for-the-badge" alt="Versão 0.4" />
+    <img src="https://img.shields.io/badge/Status-Em_desenvolvimento-982B49?style=for-the-badge" alt="Status: em desenvolvimento" />
+    <img src="https://img.shields.io/badge/Portal-Ruby_4.0-982B49?style=for-the-badge" alt="Portal Ruby 4.0" />
     <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&amp;logo=python&amp;logoColor=white" alt="Python 3.10 ou superior" />
     <img src="https://img.shields.io/badge/Windows%20%7C%20Linux%20%7C%20Raspberry_Pi-111827?style=for-the-badge" alt="Windows, Linux e Raspberry Pi" />
     <img src="https://img.shields.io/badge/Rede-Local-334155?style=for-the-badge" alt="Rede local" />
@@ -12,7 +12,7 @@
 </div>
 
 <div align="center">
-  <a href="screenshots/dashboard.png"><img src="screenshots/dashboard.png" width="92%" alt="Visão geral do Survival Server com atalhos para a biblioteca, acesso na rede e gestão de contas" /></a>
+  <a href="screenshots/dashboard.png"><img src="screenshots/dashboard.png" width="92%" alt="Painel Ruby 4.0 com atalhos e telemetria administrativa" /></a>
   <br>
   <sub>Visão geral do portal</sub>
 </div>
@@ -23,14 +23,15 @@
 
 **Survival Server** é um servidor portátil para organizar e disponibilizar uma biblioteca de arquivos e um plano familiar de emergência em uma **rede local**. Computadores e celulares conectados à mesma rede podem acessar a interface pelo navegador, sem a necessidade de um serviço em nuvem.
 
-O projeto foi pensado para funcionar em **Windows, Linux e Raspberry Pi**. Após a preparação do ambiente, o uso normal do servidor **não depende de conexão com a internet**: basta ter o equipamento ligado e a rede local funcionando.
+O portal Ruby 4.0 foi pensado para funcionar em **Windows, Linux e Raspberry Pi**. Após a preparação do ambiente, o uso normal do servidor **não depende de conexão com a internet**: basta ter o equipamento ligado e a rede local funcionando.
 
-> O acesso é feito por **HTTP na rede local**, sem criptografia de tráfego. Utilize apenas redes confiáveis e não exponha a porta do servidor à internet.
+> O servidor oferece HTTP local e aceita implantação com proxy HTTPS local. Em HTTP, use uma rede confiável, pois o tráfego fica sem criptografia.
 
 ---
 
 ## ✨ Funcionalidades
 
+- **Painel Ruby:** busca de serviços, filtros, favoritos e atalhos recentes por conta e navegador.
 - **Biblioteca offline:** armazenamento e organização de PDFs, imagens, vídeos, mapas, arquivos ZIP e ZIM.
 - **Acesso pelo navegador:** interface disponível para computadores e dispositivos móveis conectados à mesma rede.
 - **Compartilhamento de endereço:** IPv4 da rede com botão de cópia, seleção manual e QR gerado no próprio portal.
@@ -38,7 +39,9 @@ O projeto foi pensado para funcionar em **Windows, Linux e Raspberry Pi**. Após
 - **Gestão de contas pelo navegador:** administradores podem criar usuários, alterar senhas e remover contas. Trocas de senha e exclusões encerram as sessões afetadas.
 - **Pesquisa no acervo:** busca por nome e descrição e, em formatos compatíveis, pelo conteúdo de arquivos de texto.
 - **Navegação paginada:** listagem e busca da biblioteca com **50 arquivos por página**.
-- **Plano familiar:** registro de contatos, pontos de encontro, rotas de evacuação, suprimentos e orientações de emergência.
+- **Catálogo ZIM:** lista autenticada a partir do HD externo, com busca e abertura do Kiwix.
+- **Plano e central familiar:** contatos e rotas, quadro de mensagens, confirmação de segurança, checklist, suprimentos e backup privado de favoritos de mapas.
+- **Central operacional:** saúde, SMART, energia, alertas locais, transferências, inventário e estado das rotinas de backup, quando há coleta configurada no NAS.
 - **Editor do plano:** edição multilinha pelo administrador, com tratamento de falhas parciais no envio de arquivos.
 - **Integridade dos dados:** auditoria de arquivos usando **SHA-256** e diagnóstico de integridade do banco **SQLite**.
 - **Histórico administrativo:** registro local de logins, operações de contas, uploads, exclusões de arquivos e alterações no plano.
@@ -53,12 +56,12 @@ O projeto foi pensado para funcionar em **Windows, Linux e Raspberry Pi**. Após
 <table>
   <tr>
     <td width="50%" align="center">
-      <a href="screenshots/acesso-rede.png"><img src="screenshots/acesso-rede.png" width="100%" alt="Acesso na rede em desktop com endereço copiável e QR" /></a>
-      <br><sub>Acesso na rede · desktop</sub>
+      <a href="screenshots/operacoes.png"><img src="screenshots/operacoes.png" width="100%" alt="Central operacional com SMART, downloads e inventário" /></a>
+      <br><sub>Operações</sub>
     </td>
     <td width="50%" align="center">
-      <a href="screenshots/contas.png"><img src="screenshots/contas.png" width="100%" alt="Gestão em desktop com lista de contas e formulário de criação" /></a>
-      <br><sub>Gestão de contas · desktop</sub>
+      <a href="screenshots/biblioteca-zim.png"><img src="screenshots/biblioteca-zim.png" width="100%" alt="Busca de enciclopédias ZIM e arquivos da biblioteca offline" /></a>
+      <br><sub>Biblioteca e ZIM</sub>
     </td>
   </tr>
 </table>
@@ -66,17 +69,34 @@ O projeto foi pensado para funcionar em **Windows, Linux e Raspberry Pi**. Após
 <table>
   <tr>
     <td width="50%" align="center">
-      <a href="screenshots/mobile/acesso-rede.png"><img src="screenshots/mobile/acesso-rede.png" width="260" alt="Tela de conexão com endereço e código QR em um celular" /></a>
-      <br><sub>Acesso na rede · celular</sub>
+      <a href="screenshots/acesso-rede.png"><img src="screenshots/acesso-rede.png" width="100%" alt="Acesso na rede com endereços e QR ocultos" /></a>
+      <br><sub>Acesso na rede</sub>
     </td>
     <td width="50%" align="center">
-      <a href="screenshots/mobile/contas.png"><img src="screenshots/mobile/contas.png" width="260" alt="Lista de contas e formulário de criação adaptados para celular" /></a>
-      <br><sub>Gestão de contas · celular</sub>
+      <a href="screenshots/contas.png"><img src="screenshots/contas.png" width="100%" alt="Lista de contas e formulário de criação em desktop" /></a>
+      <br><sub>Contas</sub>
     </td>
   </tr>
 </table>
 
-As capturas foram feitas no Edge com o portal em execução, contas de teste e endereço de rede ilustrativo no QR.
+<table>
+  <tr>
+    <td width="33%" align="center">
+      <a href="screenshots/mobile/familia.png"><img src="screenshots/mobile/familia.png" width="260" alt="Quadro familiar e confirmação de segurança no celular" /></a>
+      <br><sub>Central familiar</sub>
+    </td>
+    <td width="33%" align="center">
+      <a href="screenshots/mobile/acesso-rede.png"><img src="screenshots/mobile/acesso-rede.png" width="260" alt="Acesso na rede no celular com endereços e QR ocultos" /></a>
+      <br><sub>Acesso na rede</sub>
+    </td>
+    <td width="33%" align="center">
+      <a href="screenshots/mobile/contas.png"><img src="screenshots/mobile/contas.png" width="260" alt="Lista de contas no celular" /></a>
+      <br><sub>Contas</sub>
+    </td>
+  </tr>
+</table>
+
+Desktop e celular emulado no Edge, com dados de demonstração. Endereços de rede e códigos QR estão cobertos por máscaras opacas.
 
 ---
 
@@ -100,6 +120,7 @@ SurvivalServer/
 ├── .github/
 │   └── workflows/
 │       └── python-ci-survivalserver.yml
+├── deployment/ruby/               # Atualizações e modelos do NAS
 ├── docs/                          # Documentação do projeto
 ├── screenshots/                   # Capturas de desktop e celular
 ├── static/                        # Portal e recursos empacotados
@@ -241,9 +262,11 @@ Antes de restaurar o servidor, recupere o ZIP com `unseal`, pare o Survival Serv
 
 ---
 
-## 🔄 Atualização para a versão 0.4
+## 🔄 Atualizações
 
-Para atualizar instalações das versões **0.1 a 0.3**:
+O portal atual inclui **Ruby 4.0** sobre a API **0.4.2**. O [guia Ruby](deployment/ruby/README.md) detalha a ordem das quatro etapas, a configuração do NAS, o backup da central familiar e a reversão.
+
+### Migração das versões 0.1 a 0.3
 
 1. Pare a versão anterior com `Ctrl+C`.
 2. Faça uma cópia da pasta inteira `dados_survival` e gere um ZIP com `python server.py backup backup-versao-anterior.zip`.
@@ -265,11 +288,11 @@ Conserve o backup e a instalação antiga até concluir as verificações.
 
 ## 🛡️ Segurança e limitações
 
-- O servidor utiliza **HTTP local**: login e conteúdos **não são criptografados durante o transporte**.
+- Use um proxy HTTPS local para criptografar o tráfego entre os dispositivos. As mensagens da central familiar são compartilhadas com as contas da instalação, sem criptografia de ponta a ponta.
 - Use redes **WPA2/WPA3 confiáveis**. **Não faça encaminhamento da porta 8765 para a internet** nem utilize redes Wi-Fi públicas.
 - O projeto **não oferece VPN, sincronização automática ou criptografia nativa dos arquivos armazenados**.
 - Não coloque documentos secretos ou dados bancários sensíveis no plano familiar. Para informações privadas, prefira um cofre criptografado, como o **Arca Offline**.
-- Backups ZIP sem proteção devem ser tratados como arquivos sensíveis. Para criptografá-los, use o Backup Guardian.
+- Backups ZIP sem proteção devem ser tratados como arquivos sensíveis. O Restic pode guardar cópias criptografadas dos bancos, incluindo a central familiar. Preserve uma cópia em outro dispositivo.
 - O acesso depende de energia elétrica, armazenamento e rede local funcionando. Mantenha cópias físicas de informações críticas.
 
 ---
@@ -292,10 +315,10 @@ O arquivo `tests/test_browser_smoke.py` usa **Playwright** para verificar fluxos
 python tests/test_browser_smoke.py --channel msedge
 ```
 
-Para testar também pelo IPv4 do host e gerar as capturas do README, execute:
+Para validar a Ruby 4.0 e reproduzir os prints deste README com dados sintéticos, execute:
 
 ```bash
-python tests/test_browser_smoke.py --channel msedge --lan --screenshots screenshots
+python tests/check_visual_ruby.py --channel msedge --screenshots screenshots
 ```
 
 O teste usa dados temporários e uma resolução de celular emulada. Para validar a rede local de destino, abra o portal em um celular físico enquanto o roteador estiver sem acesso à internet.

@@ -38,6 +38,26 @@ APP_VERSION = "0.4.2"
 ROOT = Path(__file__).resolve().parent
 DEFAULT_DATA = ROOT / "dados_survival"
 STATIC_TYPES = {
+    # RUBY-ASSETS: start
+    "ruby.css": "text/css; charset=utf-8",
+    "ruby.js": "application/javascript; charset=utf-8",
+    "ruby-icons/backup.webp": "image/webp",
+    "ruby-icons/books.webp": "image/webp",
+    "ruby-icons/containers.webp": "image/webp",
+    "ruby-icons/files.webp": "image/webp",
+    "ruby-icons/home.webp": "image/webp",
+    "ruby-icons/knowledge.webp": "image/webp",
+    "ruby-icons/maps.webp": "image/webp",
+    "ruby-icons/monitor.webp": "image/webp",
+    "ruby-icons/music.webp": "image/webp",
+    "ruby-icons/network.webp": "image/webp",
+    "ruby-icons/photos.webp": "image/webp",
+    "ruby-icons/security.webp": "image/webp",
+    "ruby-icons/settings.webp": "image/webp",
+    "ruby-icons/share.webp": "image/webp",
+    "ruby-icons/sync.webp": "image/webp",
+    "ruby-icons/video.webp": "image/webp",
+    # RUBY-ASSETS: end
     "index.html": "text/html; charset=utf-8",
     "app.css": "text/css; charset=utf-8",
     "portal.css": "text/css; charset=utf-8",
@@ -847,6 +867,60 @@ class SurvivalHandler(BaseHTTPRequestHandler):
                     "port": urllib.parse.urlsplit(url).port or 443,
                 })
             return self._json(200, access_info(self.server.server_address, self.connection.getsockname()[0]))
+        # RUBY-EDITION-2026: start
+        # RUBY-V3-ZIM-CATALOG: start
+        if method == "GET" and path == "/api/ruby-zim":
+            self._session()
+            try:
+                ruby_data = json.loads(Path(os.environ.get("SURVIVAL_RUBY_STATUS", "/run/survival-ruby/status.json")).read_text(encoding="utf-8"))
+                if not abs(time.time() - ruby_data["timestamp"]) <= 120:
+                    raise ValueError("stale snapshot")
+                zim = ruby_data.get("zim", {"state": "unavailable"})
+                if not isinstance(zim, dict):
+                    raise ValueError("invalid catalog")
+            except (OSError, ValueError, TypeError, KeyError):
+                return self._json(503, {"error": "Catálogo indisponível"})
+            return self._json(200, zim)
+        # RUBY-V3-ZIM-CATALOG: end
+        # RUBY4-ROUTES-BEGIN
+        if method == "GET" and path == "/api/ruby4-ops":
+            self._session(admin=True)
+            try:
+                data = json.loads(Path(os.environ.get("SURVIVAL_RUBY_OPS", "/run/survival-ruby4/ops.json")).read_text(encoding="utf-8"))
+                if not abs(time.time() - data["timestamp"]) <= 900:
+                    raise ValueError("stale snapshot")
+            except (OSError, ValueError, KeyError, TypeError):
+                return self._json(503, {"error": "Coleta indisponível"})
+            return self._json(200, data)
+        if path == "/api/ruby4-family" and method in ("GET", "POST"):
+            from ruby_family import apply
+
+            with contextlib.closing(connect(self.server.data_dir)) as accounts:
+                accounts.execute("BEGIN")
+                user = self._session(csrf=(method == "POST"), connection=accounts)
+                account_generation = accounts.execute(
+                    "SELECT COALESCE(MAX(id), 0) FROM audit WHERE detail=? "
+                    "AND action IN ('user_create', 'user_delete')", (user["username"],)
+                ).fetchone()[0]
+            user["pin_owner"] = f"{user['username']}:{account_generation}"
+            try:
+                result = apply(self.server.data_dir, user, self._body_json(limit=128 * 1024) if method == "POST" else None)
+            except PermissionError:
+                return self._json(403, {"error": "Ação administrativa"})
+            except (ValueError, TypeError, KeyError, OverflowError):
+                return self._json(400, {"error": "Dados inválidos ou limite atingido"})
+            return self._json(200, result)
+        # RUBY4-ROUTES-END
+        if method == "GET" and path == "/api/ruby-status":
+            self._session(admin=True)
+            try:
+                ruby_data = json.loads(Path(os.environ.get("SURVIVAL_RUBY_STATUS", "/run/survival-ruby/status.json")).read_text(encoding="utf-8"))
+                if not abs(time.time() - ruby_data["timestamp"]) <= 120:
+                    raise ValueError("stale snapshot")
+            except (OSError, ValueError, TypeError, KeyError):
+                return self._json(503, {"error": "Coleta de métricas indisponível"})
+            return self._json(200, ruby_data)
+        # RUBY-EDITION-2026: end
         if method == "GET" and path == "/api/stats":
             return self._json(200, stats(self.server.data_dir))
         if method == "GET" and path == "/api/emergency":

@@ -89,6 +89,9 @@ if ! (cd -- "$app_dir" && sha256sum --check --strict -- "$manifest"); then
     fail 'A base instalada diverge da revisão 09a4891. Revise os arquivos marcados pelo sha256sum e confirme a terminação LF antes de atualizar.'
 fi
 grep -q '^APP_VERSION = "0.4.2"$' "$source_dir/server.py" || fail 'A fonte deve conter a versão 0.4.2.'
+if grep -Fq 'RUBY-EDITION-2026: start' "$source_dir/server.py"; then
+    fail 'Use uma revisão NAS 0.4.2 anterior à Ruby. Consulte deployment/ruby/README.md.'
+fi
 [[ ! -e $app_dir/preview.py && ! -L $app_dir/preview.py ]] || fail 'Existe um preview.py na instalação anterior. Resolva a divergência antes de atualizar.'
 payload=(server.py preview.py static/app.js static/index.html static/portal.css)
 for file in "${payload[@]}"; do
