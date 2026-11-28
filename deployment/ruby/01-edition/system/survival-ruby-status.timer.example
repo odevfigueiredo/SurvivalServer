@@ -1,0 +1,8 @@
+[Unit]
+Description=Atualiza métricas do Survival Server Ruby
+[Timer]
+OnBootSec=20s
+OnUnitInactiveSec=20s
+AccuracySec=2s
+[Install]
+WantedBy=timers.target

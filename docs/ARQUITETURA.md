@@ -69,6 +69,7 @@ O backup nativo mantém usuários, plano e arquivos gerenciados. A cópia tempor
 | POST | `/api/files/upload` | Admin + CSRF |
 | GET | `/api/files/:id/view` | Autenticado |
 | GET | `/api/files/:id/download` | Autenticado |
+| GET | `/api/files/:id/preview` | Autenticado, primeira página PDF com Poppler |
 | PUT | `/api/files/:id/metadata` | Admin + CSRF, somente arquivos gerenciados |
 | DELETE | `/api/files/:id` | Admin + CSRF, somente arquivos gerenciados |
 
@@ -81,6 +82,12 @@ A API JSON usa cookie de sessão HttpOnly, SameSite=Strict e expiração em 8 ho
 O campo `external` identifica referências no catálogo e no manifesto de arquivos. As rotas de leitura aceitam `Range` também para arquivos externos. Metadados e conteúdo dos originais são mantidos fora das operações de edição do portal.
 
 Com `run --host 127.0.0.1 --public-url`, a aplicação recebe HTTP de um proxy local que termina HTTPS. Ela valida as origens configuradas, emite cookies `Secure` e anuncia no QR a origem HTTPS da sessão. O proxy deve preservar a autoridade do pedido, incluindo porta, e sobrescrever `X-Real-IP`. A aplicação confia no proxy e nos processos locais capazes de conectar ao backend. Mantenha a porta HTTP do backend em loopback.
+
+### Grade e miniaturas na v0.4.2
+
+A prévia PDF usa a mesma abertura autenticada e as mesmas verificações de integridade do download. No Linux, o Poppler renderiza a primeira página a até 320 px em um processo por vez. Os limites são 128 MiB de entrada, 192 MiB de espaço de endereçamento, 6 s de CPU, 10 s de espera e 512 KiB de saída PNG aceita. O cache é volátil, com até 128 itens e 12 MiB. Os limites de recursos não isolam totalmente o parser PDF. Mantenha o Poppler atualizado e publique documentos de fontes confiáveis.
+
+A grade solicita prévias sob demanda. Para imagens PNG, JPEG, WebP e GIF de até 8 MiB, usa a rota de visualização existente, que serve o original. Para PDFs, usa `/preview`. Um erro de renderização mantém o cartão e o download disponíveis. Os atalhos HTTPS usam o hostname da sessão e estados definidos manualmente no portal.
 
 ## Pesquisa aplicada à versão 0.4
 

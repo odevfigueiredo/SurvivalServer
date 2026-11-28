@@ -24,7 +24,8 @@
       </div>
       <p class="nav-caption">MENU PRINCIPAL</p>
       <nav class="navigation" aria-label="Menu principal">
-        <button class="nav-link active" data-page="home" aria-current="page"><span class="nav-emoji" aria-hidden="true">◫</span> Visão geral</button>
+        <button class="nav-link active" data-page="home" aria-current="page"><span class="nav-emoji" aria-hidden="true">◫</span> Início</button>
+        <button class="nav-link" data-page="services"><span class="nav-emoji" aria-hidden="true">▦</span> Serviços do NAS</button>
         <button class="nav-link" data-page="library"><span class="nav-emoji" aria-hidden="true">▤</span> Biblioteca</button>
         <button class="nav-link" data-page="emergency"><span class="nav-emoji" aria-hidden="true">✚</span> Plano familiar</button>
         <button class="nav-link" data-page="guide"><span class="nav-emoji" aria-hidden="true">⌁</span> Acesso na rede</button>
@@ -40,21 +41,26 @@
     <div class="main-area">
       <header class="topbar">
         <button class="icon-btn mobile-menu" id="menuBtn" aria-label="Abrir menu" aria-controls="sidebar" aria-expanded="false">☰</button>
-        <div class="breadcrumb">CENTRAL / <span id="breadcrumb">VISÃO GERAL</span></div>
+        <div class="breadcrumb">CENTRAL / <span id="breadcrumb">INÍCIO</span></div>
         <div class="top-actions"><span class="offline-badge"><span class="mini-dot" aria-hidden="true"></span> REDE LOCAL</span></div>
       </header>
       <main class="content">
         <section id="page-home" class="page active">
           <div class="portal-hero">
             <div class="portal-hero-content">
-              <h1>Sua biblioteca <span>offline.</span></h1>
-              <p>Manuais, mapas e o plano da família à mão, em qualquer dispositivo na mesma rede.</p>
+              <h1>Seu Survival NAS <span>offline.</span></h1>
+              <p>Biblioteca, entretenimento e ferramentas à mão, mesmo sem internet.</p>
               <div class="portal-actions">
-                <button class="primary-button" data-go="library">Abrir biblioteca <span aria-hidden="true">→</span></button>
-                <button class="secondary-button" data-go="guide">Conectar dispositivo</button>
+                <button class="primary-button" data-go="services">Abrir serviços <span aria-hidden="true">→</span></button>
+                <button class="secondary-button" data-go="library">Abrir biblioteca</button>
               </div>
             </div>
           </div>
+          <div class="section-row">
+            <h2>Seus serviços</h2>
+            <button class="text-btn" data-go="services">Ver todos <span aria-hidden="true">→</span></button>
+          </div>
+          <div class="nas-service-grid" id="homeServices"></div>
           <div class="stats-grid">
             <div class="stat-card"><div class="stat-icon red">▤</div><span>ARQUIVOS NA BASE</span><strong id="statFiles">0</strong><small>Materiais disponíveis</small></div>
             <div class="stat-card"><div class="stat-icon amber">▣</div><span>TAMANHO DO ACERVO</span><strong id="statBytes">0 B</strong><small>Inclui arquivos externos</small></div>
@@ -63,17 +69,31 @@
           <div class="section-row"><div><h2>Biblioteca de sobrevivência</h2><p>Explore seus arquivos por categoria</p></div><button class="text-btn" data-go="library">Ver biblioteca completa →</button></div>
           <div class="category-grid" id="categoryGrid"></div>
         </section>
+        <section id="page-services" class="page">
+          <div class="portal-page-heading">
+            <h1>Seus <span>serviços.</span></h1>
+            <p class="lead">A lista é configurada manualmente. Um serviço marcado como instalado pode estar indisponível.</p>
+          </div>
+          <div class="nas-service-grid" id="allServices"></div>
+          <p class="portal-local-note nas-note">Use a rede local ou o hotspot do NAS. Cada serviço usa suas próprias contas e certificados.</p>
+        </section>
         <section id="page-library" class="page">
           <div class="section-row library-head"><div><div class="intro-line">ARQUIVOS LOCAIS</div><h1>Sua <span>biblioteca.</span></h1><p>Pesquise pelo nome, descrição ou pelo conteúdo de textos e arquivos Markdown.</p></div><button id="uploadButton" class="primary-button admin-only" hidden>＋ Adicionar arquivo</button></div>
           <div class="filters"><label class="search"><span aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="Pesquisar arquivos, guias e manuais..." autocomplete="off" aria-label="Pesquisar arquivos"></label><select id="categoryFilter" aria-label="Filtrar categoria"><option value="Todas">Todas as categorias</option></select></div>
           <div id="libraryNotice" class="info-notice" role="alert" hidden></div>
-          <div class="library-meta"><strong id="resultCount" role="status"></strong></div>
+          <div class="library-meta nas-library-meta">
+            <strong id="resultCount" role="status"></strong>
+            <div class="nas-view-switch" role="group" aria-label="Visualização da biblioteca">
+              <button type="button" id="viewGrid" class="secondary-button" aria-pressed="true"><span aria-hidden="true">▦</span> Grade</button>
+              <button type="button" id="viewList" class="secondary-button" aria-pressed="false"><span aria-hidden="true">☰</span> Lista</button>
+            </div>
+          </div>
           <nav id="filesPagination" class="files-pagination" aria-label="Páginas da biblioteca" hidden>
             <button type="button" id="filesPrevious" class="secondary-button" disabled>Anterior</button>
             <span id="filesPageStatus"></span>
             <button type="button" id="filesNext" class="secondary-button" disabled>Próxima</button>
           </nav>
-          <div id="filesList" class="files-list"></div>
+          <div id="filesList" class="files-list nas-grid"></div>
           <div id="emptyState" class="empty-state" hidden><div class="empty-symbol">▤</div><h3>Nenhum arquivo encontrado</h3><p>Experimente alterar os filtros. Administradores podem adicionar materiais ao acervo.</p></div>
         </section>
         <section id="page-emergency" class="page">
@@ -133,7 +153,7 @@
           </div>
         </section>
       </main>
-      <footer class="footer"><span>Survival Server <b>0.4.1</b></span><span>Python · SQLite</span></footer>
+      <footer class="footer"><span>Survival Server <b>0.4.2</b></span><span>Python · SQLite</span></footer>
     </div>
   </div>
 

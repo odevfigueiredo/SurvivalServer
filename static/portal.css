@@ -155,3 +155,216 @@
 @media (prefers-reduced-motion: reduce) {
   .sidebar, .category-card { transition: none; }
 }
+
+.nas-service-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  gap: 14px;
+}
+
+.nas-service-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 10px;
+  padding: 16px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+}
+
+.nas-service-card:focus-within {
+  border-color: var(--red);
+}
+
+.nas-service-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.nas-service-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 10px;
+  background: #392923;
+  color: var(--red);
+  font-size: 20px;
+}
+
+.nas-service-state {
+  color: var(--muted);
+  font-size: .75rem;
+}
+
+.nas-service-state.installed {
+  color: var(--green);
+}
+
+.nas-service-card h3 {
+  margin: 0;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.nas-service-card p {
+  flex: 1;
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: .8125rem;
+  line-height: 1.45;
+}
+
+.nas-note {
+  margin-top: 18px;
+}
+
+.nas-library-meta {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.nas-view-switch {
+  display: flex;
+  gap: 6px;
+}
+
+.nas-view-switch button {
+  padding-inline: 12px;
+  white-space: nowrap;
+}
+
+.nas-view-switch [aria-pressed="true"] {
+  border-color: var(--red);
+  background: #382622;
+  color: var(--red);
+}
+
+.nas-preview {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  flex: none;
+  overflow: hidden;
+  width: 64px;
+  height: 72px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--panel2);
+  color: var(--red);
+}
+
+button.nas-preview:hover {
+  border-color: var(--red);
+}
+
+.nas-file-type {
+  font-size: .8125rem;
+  font-weight: 800;
+  letter-spacing: .05em;
+}
+
+.nas-preview img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+  object-fit: contain;
+  background: var(--bg);
+}
+
+.nas-preview.has-preview img {
+  visibility: visible;
+}
+
+.nas-preview.has-preview .nas-file-type {
+  position: absolute;
+  z-index: 1;
+  bottom: 6px;
+  left: 6px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  background: #111518ed;
+  color: var(--text);
+  font-size: .6875rem;
+}
+
+.nas-external-label {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: .6875rem;
+}
+
+.files-list.nas-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  align-items: stretch;
+  gap: 14px;
+}
+
+.nas-grid .file-card {
+  flex-direction: column;
+  align-items: stretch;
+  flex-wrap: nowrap;
+  min-width: 0;
+  gap: 10px;
+  padding: 11px;
+}
+
+.nas-grid .nas-preview {
+  width: 100%;
+  height: auto;
+  max-height: 260px;
+  aspect-ratio: 4 / 5;
+}
+
+.nas-grid .nas-preview:not(.has-preview) .nas-file-type {
+  font-size: 1.5rem;
+}
+
+.nas-grid .file-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.nas-grid .file-info p {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.nas-grid .file-controls {
+  width: 100%;
+  padding-top: 3px;
+}
+
+@media (max-width: 540px) {
+  .nas-service-grid,
+  .files-list.nas-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .nas-service-card, .nas-grid .file-card {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .nas-grid .file-action {
+    padding: 8px 6px;
+  }
+
+  .nas-service-card h3 {
+    font-size: .875rem;
+  }
+}

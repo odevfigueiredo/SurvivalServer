@@ -125,7 +125,7 @@ No Windows, abra o PowerShell na pasta do projeto. O pacote abaixo copia o progr
 
 ```powershell
 $pacoteSurvival = Join-Path $env:TEMP 'survivalserver-app.tar'
-tar.exe -cf "$pacoteSurvival" server.py external_library.py static exemplos
+tar.exe -cf "$pacoteSurvival" server.py external_library.py preview.py static exemplos
 if ($LASTEXITCODE -eq 0) { scp "$pacoteSurvival" operador@survivalpi.local:survivalserver-app.tar }
 ```
 
@@ -309,6 +309,22 @@ Repita `--public-url` se houver mais de uma origem permitida. O portal anuncia o
 O backup nativo inclui o SQLite e o acervo gerenciado, sem os itens externos. Faça uma cópia independente das raízes do NAS. Para restaurar o acervo gerenciado, pare o serviço, restaure em uma pasta validada e reindexe a partir da configuração local. Confira o catálogo e os hashes com `doctor` usando `--external-config`.
 
 Para voltar à v0.4.0 depois de indexar, pare o serviço, preserve a pasta de dados atual e gere um ZIP gerenciado com a v0.4.1. Restaure o ZIP em outra pasta e verifique os dados com `doctor` antes de iniciar a versão anterior nessa pasta. Preserve a configuração anterior do serviço. O banco com referências externas deve ficar reservado à v0.4.1.
+
+### Atualização v0.4.2 e prévias no portal
+
+Esta atualização troca o código de uma instalação v0.4.1 e mantém o catálogo e as raízes existentes. A grade pode mostrar a primeira página de PDFs e as imagens compatíveis de até 8 MiB. A lista evita os downloads automáticos de miniaturas. O servidor oferece miniaturas PDF no Linux com `pdftoppm` do pacote `poppler-utils`, `prlimit` do `util-linux` e acesso a `/proc`. Sem esses componentes, o catálogo, a abertura e os downloads continuam disponíveis.
+
+Os atalhos da tela **Serviços do NAS** usam HTTPS e o hostname da sessão. As portas e os estados são definidos manualmente em `NAS_SERVICES`, no JavaScript do portal. Confira as portas reais no seu proxy antes de usar os atalhos. Os serviços exigem sua própria autenticação e os atalhos administrativos aparecem somente para administradores do SurvivalServer.
+
+```text
+bash deployment/upgrade-042.sh SOURCE_DIR APP_DIR DATA_DIR BACKUP_DIR [HTTPS_PUBLIC_URL]
+```
+
+Use os caminhos absolutos da instalação e uma pasta de backup privada de `root`. O modelo usa `SURVIVAL_SERVICE`, `SURVIVAL_SERVICE_USER`, `SURVIVAL_EXTERNAL_CONFIG`, `SURVIVAL_PORT`, `SURVIVAL_TLS_CA` e `SURVIVAL_STORAGE_CHECK` da etapa anterior. Informe a origem HTTPS quando a unidade existente estiver atrás do proxy. A verificação usa `/api/health` e exige `401` em `/api/stats` sem sessão. O modelo preserva a unidade e o drop-in existentes.
+
+`deployment/baseline-041.sha256` fixa os cinco arquivos da base integrada `09a4891` em seus bytes Git com finais de linha LF. Essa base inclui a revisão e a higienização da v0.4.1. Se um hash divergir, identifique a diferença antes de atualizar. Uma cópia antiga do pacote histórico ou uma transferência que converta finais de linha pode divergir. A atualização guarda um snapshot SQLite privado, sem criptografia, e a pasta de código anterior. Em caso de reversão, volte ao código v0.4.1 com o serviço parado. Conserve o catálogo atual, pois a v0.4.2 não altera seu esquema nem reindexa as raízes.
+
+O teste visual opcional usa Playwright e uma instalação temporária em loopback. Para capturar o portal no Edge, execute `python tests/check_visual_nas.py --channel msedge --screenshots CAMINHO`. Os campos de endereço, links externos e QR ficam cobertos nos PNGs gerados.
 
 ## Segurança e limitações
 

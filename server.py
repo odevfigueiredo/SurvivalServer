@@ -32,8 +32,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import external_library as ext
+from preview import PdfPreviews, PreviewError
 
-APP_VERSION = "0.4.1"
+APP_VERSION = "0.4.2"
 ROOT = Path(__file__).resolve().parent
 DEFAULT_DATA = ROOT / "dados_survival"
 STATIC_TYPES = {
@@ -654,6 +655,7 @@ class SurvivalHTTPServer(ThreadingHTTPServer):
                 raise ValueError("Raízes externas ausentes; reindexe com a configuração correta")
             self.upload_limit = int(upload_limit_mb) * 1024 * 1024
             self.login_limiter = LoginLimiter()
+            self.pdf_previews = PdfPreviews()
             super().__init__(address, SurvivalHandler)
             self._storage = startup.pop_all()
 
@@ -890,11 +892,11 @@ class SurvivalHandler(BaseHTTPRequestHandler):
         if method == "POST" and path == "/api/files/upload":
             session = self._session(admin=True, csrf=True)
             return self._upload(params, session["username"])
-        match = re.fullmatch(r"/api/files/([0-9a-f]{32})(?:/(download|view|metadata))?", path)
+        match = re.fullmatch(r"/api/files/([0-9a-f]{32})(?:/(download|view|metadata|preview))?", path)
         if match:
             file_id, action = match.groups()
-            if method == "GET" and action in ("download", "view"):
-                return self._send_file(file_id, inline=action == "view")
+            if method == "GET" and action in ("download", "view", "preview"):
+                return self._send_file(file_id, inline=action == "view", preview=action == "preview")
             if method == "DELETE" and not action:
                 self._session(admin=True, csrf=True)
                 return self._delete(file_id)
@@ -1020,10 +1022,10 @@ class SurvivalHandler(BaseHTTPRequestHandler):
             raise ApiError(400, str(exc))
         return self._json(201, {"ok": True, "id": file_id})
 
-    def _send_file(self, file_id, inline=False):
+    def _send_file(self, file_id, inline=False, *, preview=False):
         with contextlib.closing(connect(self.server.data_dir)) as con:
             row = con.execute(
-                "SELECT f.filename,f.mime,f.size,e.root_key,e.relative_path,e.stamp FROM files f "
+                "SELECT f.filename,f.mime,f.size,f.sha256,e.root_key,e.relative_path,e.stamp FROM files f "
                 "LEFT JOIN external_refs e ON e.id=f.id WHERE f.id=?", (file_id,),
             ).fetchone()
         if not row:
@@ -1046,7 +1048,22 @@ class SurvivalHandler(BaseHTTPRequestHandler):
                 raise ApiError(409, "Integridade do tamanho do arquivo nao confere")
             if row["stamp"] is not None and ext.stamp(current) != row["stamp"]:
                 raise ApiError(409, "Arquivo externo alterado; reindexe")
+            if preview:
+                return self._send_preview(file_id, row, stream, current)
             self._send_stream(stream, row, current.st_size, inline)
+
+    def _send_preview(self, file_id, meta, stream, current):
+        if meta["mime"] != "application/pdf":
+            raise ApiError(415, "Prévia PDF não disponível para este formato")
+        stamp = ext.stamp(current)
+        try:
+            png = self.server.pdf_previews.render(stream, (file_id, meta["sha256"], stamp))
+        except PreviewError as exc:
+            raise ApiError(exc.code, exc.message) from exc
+        if ext.stamp(os.fstat(stream.fileno())) != stamp:
+            raise ApiError(409, "Arquivo alterado durante a prévia")
+        self._headers(200, "image/png", len(png), {"Content-Security-Policy": "default-src 'none'; sandbox"})
+        self.wfile.write(png)
 
     def _send_stream(self, stream, meta, size, inline):
         safe_inline = inline and meta["mime"] in INLINE_MIMES

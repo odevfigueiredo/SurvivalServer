@@ -1,5 +1,16 @@
 # Registro de alterações
 
+## 0.4.2 — Portal NAS e miniaturas
+
+- Biblioteca em grade ou lista, com prévias de imagens de até 8 MiB e da primeira página de PDFs a até 320 px no Linux.
+- Prévia PDF autenticada, limites de execução do Poppler e cache volátil de até 128 itens e 12 MiB. O catálogo e o download do original continuam disponíveis quando não há miniatura.
+- Central de atalhos HTTPS locais com estado definido manualmente e visibilidade administrativa.
+- Atualização por código sobre a base v0.4.1 integrada, com hashes de referência, snapshot privado do catálogo, preservação do código anterior e rollback. A instalação mantém o esquema SQLite e os índices das raízes existentes.
+
+**Dependências e rollback.** Para miniaturas PDF, use Linux com `pdftoppm`, `prlimit` e `/proc`. Para reverter, pare o serviço e volte ao código anterior indicado pelo instalador. Preserve a configuração do serviço e o catálogo. Veja o [guia de atualização](docs/GUIA_DE_INSTALACAO.md#atualização-v042-e-prévias-no-portal).
+
+**Validação.** No Windows, 43 testes passaram e 8 exclusivos de Linux ficaram pendentes. O Poppler nativo renderizou o PDF sintético a 320 px. No Edge, desktop e celular emulados passaram pela grade, lista, prévias e permissões de serviços com dados descartáveis. A miniatura real do Poppler foi fornecida ao teste de navegador por um renderizador substituto. As capturas usam máscaras opacas sobre endereços e QR. Os cinco hashes da base e a sintaxe Bash, Python e JavaScript foram conferidos. O fluxo Linux com `prlimit`, a instalação no Pi e o TLS real exigem validação no ambiente de destino.
+
 ## 0.4.1 — Biblioteca externa NAS
 
 - Catálogo externo somente leitura no Linux, com raízes configuradas, referências sem cópia, SHA-256 incremental, busca por metadados e por texto em TXT e Markdown e transferências HTTP por intervalos.

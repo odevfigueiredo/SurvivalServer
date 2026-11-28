@@ -19,6 +19,188 @@ let searchTimer = null;
 let uploadController = null;
 let pendingUpload = [];
 let uploadedCount = 0;
+let libraryGridView = true;
+let previewBatch = null;
+
+const PREVIEW_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
+const PREVIEW_MAX_BYTES = 8 * 1024 ** 2;
+const PDF_PREVIEW_MAX_BYTES = 128 * 1024 ** 2;
+const VIEW_TYPES = new Set([
+  ...PREVIEW_TYPES, 'application/pdf', 'video/mp4', 'video/webm',
+  'audio/mpeg', 'audio/mp4', 'audio/ogg', 'text/plain',
+]);
+
+const NAS_SERVICES = [
+  {name: 'Jellyfin', description: 'Filmes, séries e músicas', icon: '▶', port: 8445, installed: true},
+  {name: 'SurvivalServer', description: 'Biblioteca e plano familiar', icon: '▤', page: 'library', installed: true},
+  {name: 'Cockpit', description: 'Administração do Raspberry Pi', icon: '⌘', port: 9090, admin: true, installed: true},
+  {name: 'Netdata', description: 'Monitoramento e desempenho', icon: '⌁', port: 8443, admin: true, installed: true},
+  {name: 'Portainer', description: 'Administração de containers', icon: '▦', port: 8444, admin: true, installed: true},
+  {name: 'File Browser', description: 'Gerenciamento de arquivos', icon: '▣', port: 8447, admin: true},
+  {name: 'Kavita', description: 'Livros, PDFs e quadrinhos', icon: '▥', port: 8448},
+  {name: 'Galeria privada', description: 'Fotos e vídeos pessoais', icon: '▧', port: 8449, admin: true},
+  {name: 'Kiwix', description: 'Enciclopédias offline', icon: '◈', port: 8450},
+  {name: 'Syncthing', description: 'Sincronização de dispositivos', icon: '↻', port: 8451, admin: true},
+];
+
+function serviceCard(service) {
+  const card = text('article', 'nas-service-card', '');
+  const head = text('div', 'nas-service-top', '');
+  const icon = text('span', 'nas-service-icon', service.icon);
+  icon.setAttribute('aria-hidden', 'true');
+  const status = text(
+    'span',
+    service.installed ? 'nas-service-state installed' : 'nas-service-state',
+    service.installed ? 'Instalado' : 'Planejado',
+  );
+  head.append(icon, status);
+  card.append(head, text('h3', '', service.name), text('p', '', service.description));
+
+  if (service.page) {
+    card.append(btn('Abrir biblioteca', () => showPage(service.page)));
+  } else if (service.installed) {
+    const url = new URL('/', location.origin);
+    url.protocol = 'https:';
+    url.port = String(service.port);
+    const link = text('a', 'file-action', 'Abrir serviço ↗');
+    link.href = url.href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.setAttribute('aria-label', 'Abrir ' + service.name + ' em nova aba');
+    card.append(link);
+  }
+  return card;
+}
+
+function drawServices() {
+  const services = NAS_SERVICES.filter(service => !service.admin || session?.role === 'admin');
+  $('#homeServices').replaceChildren(...services.filter(service => service.installed).map(serviceCard));
+  $('#allServices').replaceChildren(...services.map(serviceCard));
+}
+
+function stopPreviews() {
+  if (!previewBatch) return;
+  const {controller, observer, images} = previewBatch;
+  previewBatch = null;
+  controller.abort();
+  observer.disconnect();
+  for (const [cover, {image, url}] of images) {
+    URL.revokeObjectURL(url);
+    image.remove();
+    cover.classList.remove('has-preview');
+  }
+  images.clear();
+}
+
+async function previewBlob(response) {
+  const type = response.headers.get('Content-Type')?.split(';', 1)[0].trim().toLowerCase();
+  const length = Number(response.headers.get('Content-Length'));
+  if (!response.ok || !PREVIEW_TYPES.has(type) || length > PREVIEW_MAX_BYTES) {
+    await response.body?.cancel();
+    return null;
+  }
+  if (!response.body) return null;
+  const reader = response.body.getReader();
+  try {
+    const chunks = [];
+    let size = 0;
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > PREVIEW_MAX_BYTES) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+    return size ? new Blob(chunks, {type}) : null;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+async function loadPreview(cover, batch) {
+  const {signal} = batch.controller;
+  const options = {signal, credentials: 'same-origin', cache: 'no-store', mode: 'same-origin', redirect: 'error'};
+  try {
+    let response = await fetch(cover.dataset.previewUrl, options);
+    if (response.status === 429) {
+      await response.body?.cancel();
+      await new Promise(resolve => setTimeout(resolve, 500));
+      if (signal.aborted) return;
+      response = await fetch(cover.dataset.previewUrl, options);
+    }
+    if (response.status === 401 && session === batch.session) {
+      session = null;
+      showAuth();
+      return;
+    }
+    const blob = await previewBlob(response);
+    if (!blob || signal.aborted || !cover.isConnected) return;
+
+    const image = document.createElement('img');
+    const url = URL.createObjectURL(blob);
+    image.alt = '';
+    image.decoding = 'async';
+    batch.images.set(cover, {image, url});
+    image.addEventListener('load', () => {
+      if (!signal.aborted) cover.classList.add('has-preview');
+    }, {once: true});
+    image.addEventListener('error', () => {
+      if (batch.images.delete(cover)) URL.revokeObjectURL(url);
+      image.remove();
+    }, {once: true});
+    image.src = url;
+    cover.append(image);
+  } catch {
+    // O formato continua visível quando a miniatura estiver indisponível.
+  }
+}
+
+async function loadVisiblePreviews(batch) {
+  if (batch.loading) return;
+  batch.loading = true;
+  try {
+    while (!batch.controller.signal.aborted && batch.queue.length) {
+      const cover = batch.queue.shift();
+      if (cover.isConnected) await loadPreview(cover, batch);
+    }
+  } finally {
+    batch.loading = false;
+  }
+}
+
+function watchPreviews() {
+  const list = $('#filesList');
+  if (!session || !libraryGridView || previewBatch || !('IntersectionObserver' in window)
+      || !$('#page-library').classList.contains('active') || list.getAttribute('aria-busy') === 'true') return;
+  const covers = list.querySelectorAll('.nas-preview[data-preview-url]');
+  if (!covers.length) return;
+
+  const batch = {session, controller: new AbortController(), queue: [], images: new Map(), loading: false};
+  batch.observer = new IntersectionObserver(entries => {
+    if (batch.controller.signal.aborted) return;
+    for (const {isIntersecting, target} of entries) {
+      if (!isIntersecting) continue;
+      batch.observer.unobserve(target);
+      batch.queue.push(target);
+    }
+    loadVisiblePreviews(batch);
+  }, {rootMargin: '80px'});
+  previewBatch = batch;
+  covers.forEach(cover => batch.observer.observe(cover));
+}
+
+function switchLibraryView(grid) {
+  if (grid === libraryGridView) return;
+  libraryGridView = grid;
+  $('#filesList').classList.toggle('nas-grid', grid);
+  $('#viewGrid').setAttribute('aria-pressed', String(grid));
+  $('#viewList').setAttribute('aria-pressed', String(!grid));
+  if (grid) watchPreviews();
+  else stopPreviews();
+}
 
 function formatBytes(n){
   if(n < 1024) return `${n} B`;
@@ -49,8 +231,12 @@ function showAuth(){
   clearTimeout(searchTimer);
   fileRequest?.abort();
   uploadController?.abort();
+  stopPreviews();
   $('#shell').hidden=true;
   toggleMenu(false);
+  $('#filesList').replaceChildren();
+  $('#homeServices').replaceChildren();
+  $('#allServices').replaceChildren();
   document.dispatchEvent(new Event('survival:logout'));
   if (!$('#uploadModal').hidden) closeUploadModal();
   $('#loginScreen').hidden=false;
@@ -61,8 +247,9 @@ async function showApp(){
   $('#username').textContent=session.username; $('#userrole').textContent=session.role==='admin'?'Administrador':'Somente leitura';
   $('#avatar').textContent=session.username.slice(0,1).toUpperCase();
   $all('.admin-only').forEach(el=>el.hidden=session.role!=='admin');
+  drawServices();
+  showPage('home', false);
   await refresh();
-  if (session) showPage('home', false);
 }
 async function refresh(){
   const refreshSession = session;
@@ -108,9 +295,10 @@ function showPage(page, moveFocus = true){
     if (active) el.setAttribute('aria-current', 'page');
     else el.removeAttribute('aria-current');
   });
-  $('#breadcrumb').textContent={home:'VISÃO GERAL',library:'BIBLIOTECA',emergency:'PLANO FAMILIAR',health:'INTEGRIDADE',guide:'ACESSO NA REDE',accounts:'CONTAS'}[page]||page;
+  $('#breadcrumb').textContent={home:'INÍCIO',services:'SERVIÇOS DO NAS',library:'BIBLIOTECA',emergency:'PLANO FAMILIAR',health:'INTEGRIDADE',guide:'ACESSO NA REDE',accounts:'CONTAS'}[page]||page;
   toggleMenu(false);
   if(page==='library') loadFiles();
+  else stopPreviews();
   if(page==='emergency') loadEmergency();
   if(page==='health' && session?.role==='admin') loadDiagnostics();
   if(page==='guide') document.dispatchEvent(new CustomEvent('survival:network-open'));
@@ -134,6 +322,7 @@ function btn(label,action,cls='file-action'){
 }
 function startLibraryLoading() {
   fileRequest?.abort();
+  stopPreviews();
   $('#filesList').setAttribute('aria-busy', 'true');
   $('#filesPrevious').disabled = true;
   $('#filesNext').disabled = true;
@@ -183,13 +372,32 @@ async function loadFiles(page = filePage) {
     if (fileRequest === controller && !controller.signal.aborted) {
       fileRequest = null;
       $('#filesList').setAttribute('aria-busy', 'false');
+      watchPreviews();
     }
   }
 }
 
 function fileCard(file) {
   const card = text('article', 'file-card', '');
-  const icon = text('div', 'file-icon', cats.find(c => c.name === file.category)?.icon || '▧');
+  const viewable = VIEW_TYPES.has(file.mime);
+  const filePath = '/api/files/' + encodeURIComponent(file.id);
+  const cover = text(viewable ? 'button' : 'div', 'nas-preview', '');
+  const dot = file.filename.lastIndexOf('.');
+  const type = dot > 0 ? file.filename.slice(dot + 1).toUpperCase().slice(0, 6) : '';
+  cover.append(text('span', 'nas-file-type', type || 'ARQ'));
+  if (viewable) {
+    cover.type = 'button';
+    cover.setAttribute('aria-label', 'Visualizar ' + file.filename);
+    cover.addEventListener('click', () => window.open(filePath + '/view', '_blank', 'noopener'));
+  } else {
+    cover.setAttribute('aria-hidden', 'true');
+  }
+  if (file.mime === 'application/pdf' && file.size > 0 && file.size <= PDF_PREVIEW_MAX_BYTES) {
+    cover.dataset.previewUrl = filePath + '/preview';
+  } else if (PREVIEW_TYPES.has(file.mime) && file.size > 0 && file.size <= PREVIEW_MAX_BYTES) {
+    cover.dataset.previewUrl = filePath + '/view';
+  }
+
   const info = text('div', 'file-info', '');
   info.append(
     text('h3', '', file.filename),
@@ -197,19 +405,19 @@ function fileCard(file) {
     text('small', '', `${file.category} · ${formatBytes(file.size)} · ${new Date(file.created_at * 1000).toLocaleDateString('pt-BR')}`),
   );
   const actions = text('div', 'file-controls', '');
-  if (['application/pdf','image/png','image/jpeg','image/webp','image/gif','video/mp4','video/webm','audio/mpeg','text/plain'].includes(file.mime)) {
-    actions.append(btn('Visualizar', () => window.open(`/api/files/${file.id}/view`, '_blank', 'noopener')));
+  if (viewable) {
+    actions.append(btn('Visualizar', () => window.open(filePath + '/view', '_blank', 'noopener')));
   }
   const link = text('a', 'file-action', '↓ Baixar');
-  link.href = `/api/files/${file.id}/download`;
+  link.href = filePath + '/download';
   link.download = file.filename;
   actions.append(link);
-  if (file.external) actions.append(text('small', '', 'Acervo externo · somente leitura'));
+  if (file.external) actions.append(text('small', 'nas-external-label', 'Acervo externo · somente leitura'));
   if (session.role === 'admin' && !file.external) {
     actions.append(btn('Editar', () => editFile(file)));
     actions.append(btn('Excluir', () => deleteFile(file), 'file-action danger'));
   }
-  card.append(icon, info, actions);
+  card.append(cover, info, actions);
   return card;
 }
 async function deleteFile(file){
@@ -450,6 +658,8 @@ async function init(){
   $('#categoryFilter').addEventListener('change', () => loadFiles(1));
   $('#filesPrevious').addEventListener('click', () => loadFiles(filePage - 1));
   $('#filesNext').addEventListener('click', () => loadFiles(filePage + 1));
+  $('#viewGrid').addEventListener('click', () => switchLibraryView(true));
+  $('#viewList').addEventListener('click', () => switchLibraryView(false));
   $('#uploadButton').addEventListener('click', () => {
     $('#uploadModal').hidden = false;
     $('#uploadFiles').focus();

@@ -1,3 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
 deployment/*.sh text eol=lf
+deployment/*.sha256 text eol=lf
+deployment/ruby/**/*.sh text eol=lf

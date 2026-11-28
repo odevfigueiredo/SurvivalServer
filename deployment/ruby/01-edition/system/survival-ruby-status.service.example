@@ -1,0 +1,24 @@
+[Unit]
+Description=Survival Ruby - coleta local somente leitura
+[Service]
+Type=oneshot
+User=@PORTAL_USER@
+Group=@PORTAL_GROUP@
+EnvironmentFile=/etc/survival-ruby/collector.conf
+RuntimeDirectory=survival-ruby
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+ExecStart=/usr/bin/python3 @PORTAL_DIR@/ruby-collector.py
+UMask=0022
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ReadWritePaths=/run/survival-ruby
+TimeoutStartSec=25
