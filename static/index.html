@@ -43,7 +43,7 @@
     <div class="main-area">
       <header class="topbar">
         <button class="icon-btn mobile-menu" id="menuBtn" aria-label="Abrir menu" aria-controls="sidebar" aria-expanded="false">☰</button>
-        <div class="breadcrumb">CENTRAL / <span id="breadcrumb">INÍCIO</span></div>
+        <div class="breadcrumb">CENTRAL / <span id="breadcrumb">VISÃO GERAL</span></div>
         <div class="top-actions"><span class="offline-badge"><span class="mini-dot" aria-hidden="true"></span> REDE LOCAL</span></div>
       </header>
       <main class="content">
@@ -51,17 +51,14 @@
           <div class="portal-hero">
             <div class="portal-hero-content">
               <h1>Seu Survival NAS <span>offline.</span></h1>
-              <p>Biblioteca, entretenimento e ferramentas à mão, mesmo sem internet.</p>
+              <p>Biblioteca, entretenimento e ferramentas locais em uma central, mesmo sem internet.</p>
               <div class="portal-actions">
                 <button class="primary-button" data-go="services">Abrir serviços <span aria-hidden="true">→</span></button>
                 <button class="secondary-button" data-go="library">Abrir biblioteca</button>
               </div>
             </div>
           </div>
-          <div class="section-row">
-            <h2>Seus serviços</h2>
-            <button class="text-btn" data-go="services">Ver todos <span aria-hidden="true">→</span></button>
-          </div>
+          <div class="section-row"><div><h2>Seus serviços</h2><p>Atalhos da rede local</p></div><button class="text-btn" data-go="services">Ver todos →</button></div>
           <div class="nas-service-grid" id="homeServices"></div>
           <div class="stats-grid">
             <div class="stat-card"><div class="stat-icon red">▤</div><span>ARQUIVOS NA BASE</span><strong id="statFiles">0</strong><small>Materiais disponíveis</small></div>
@@ -72,37 +69,28 @@
           <div class="category-grid" id="categoryGrid"></div>
         </section>
         <section id="page-services" class="page">
-          <div class="portal-page-heading">
-            <h1>Seus <span>serviços.</span></h1>
-            <p class="lead">A lista é configurada manualmente. Um serviço marcado como instalado pode estar indisponível.</p>
-          </div>
+          <div class="portal-page-heading"><div class="intro-line">CENTRAL SURVIVAL NAS</div><h1>Seus <span>serviços.</span></h1><p class="lead">Atalhos locais. O estado instalado é configurado manualmente; não indica disponibilidade em tempo real.</p></div>
           <div class="nas-service-grid" id="allServices"></div>
-          <p class="portal-local-note nas-note">Use a rede local ou o hotspot do NAS. Cada serviço usa suas próprias contas e certificados.</p>
+          <p class="portal-local-note nas-note">Conecte-se à rede residencial ou ao hotspot do NAS. Os serviços usam suas próprias contas e certificados.</p>
         </section>
         <section id="page-library" class="page">
           <div class="section-row library-head"><div><div class="intro-line">ARQUIVOS LOCAIS</div><h1>Sua <span>biblioteca.</span></h1><p>Pesquise pelo nome, descrição ou pelo conteúdo de textos e arquivos Markdown.</p></div><button id="uploadButton" class="primary-button admin-only" hidden>＋ Adicionar arquivo</button></div>
           <div class="filters"><label class="search"><span aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="Pesquisar arquivos, guias e manuais..." autocomplete="off" aria-label="Pesquisar arquivos"></label><select id="categoryFilter" aria-label="Filtrar categoria"><option value="Todas">Todas as categorias</option></select></div>
           <div id="libraryNotice" class="info-notice" role="alert" hidden></div>
-          <div class="library-meta nas-library-meta">
-            <strong id="resultCount" role="status"></strong>
-            <div class="nas-view-switch" role="group" aria-label="Visualização da biblioteca">
-              <button type="button" id="viewGrid" class="secondary-button" aria-pressed="true"><span aria-hidden="true">▦</span> Grade</button>
-              <button type="button" id="viewList" class="secondary-button" aria-pressed="false"><span aria-hidden="true">☰</span> Lista</button>
-            </div>
-          </div>
+          <div class="library-meta nas-library-meta"><strong id="resultCount" role="status"></strong><div class="nas-view-switch" role="group" aria-label="Visualização"><button type="button" id="viewGrid" class="secondary-button" aria-pressed="true">▦ Grade</button><button type="button" id="viewList" class="secondary-button" aria-pressed="false">☰ Lista</button></div></div>
           <nav id="filesPagination" class="files-pagination" aria-label="Páginas da biblioteca" hidden>
             <button type="button" id="filesPrevious" class="secondary-button" disabled>Anterior</button>
             <span id="filesPageStatus"></span>
             <button type="button" id="filesNext" class="secondary-button" disabled>Próxima</button>
           </nav>
-          <div id="filesList" class="files-list nas-grid"></div>
+          <div id="filesList" class="files-list"></div>
           <div id="emptyState" class="empty-state" hidden><div class="empty-symbol">▤</div><h3>Nenhum arquivo encontrado</h3><p>Experimente alterar os filtros. Administradores podem adicionar materiais ao acervo.</p></div>
         </section>
         <section id="page-emergency" class="page">
           <div class="intro-line">PLANEJAMENTO COMPARTILHADO</div>
           <h1>Plano de <span>emergência.</span></h1>
           <p class="lead">Registre contatos, locais de encontro e ações prioritárias. A família pode consultar o plano na rede local mesmo sem internet.</p>
-          <div class="warning-box"><strong>Privacidade na rede local</strong><p>Se a conexão usa HTTP, os dados trafegam sem criptografia. Não registre senhas, números de documentos ou dados médicos sigilosos aqui. Para documentos privados, use o Arca Offline.</p></div>
+          <div class="warning-box"><strong>Privacidade na rede local</strong><p>Dados deste painel trafegam por HTTP sem criptografia. Não registre senhas, números de documentos ou dados médicos sigilosos aqui. Para documentos privados, use o Arca Offline.</p></div>
           <div class="emergency-grid" id="emergencyCards"></div>
         </section>
         <section id="page-health" class="page admin-only" hidden>
@@ -126,7 +114,7 @@
               <li>Se houver mais de um endereço, confirme o IPv4 da conexão Wi-Fi ou Ethernet com <code>ipconfig</code> no Windows ou <code>ip -4 addr</code> no Linux.</li>
             </ul>
           </details>
-          <p class="portal-local-note">Em conexões HTTP, o tráfego fica sem criptografia. Use uma rede de confiança e mantenha o servidor fora da internet pública.</p>
+          <p class="portal-local-note">O acesso usa HTTP. Use uma rede de confiança e mantenha o servidor fora da internet pública.</p>
         </section>
         <section id="page-accounts" class="page admin-only" hidden>
           <div class="portal-page-heading"><h1>Contas e <span>acessos</span></h1><p class="lead">Gerencie quem pode consultar ou administrar o servidor nos dispositivos da rede.</p></div>
@@ -155,7 +143,7 @@
           </div>
         </section>
       </main>
-      <footer class="footer"><span>Survival Server <b>0.4.2</b></span><span>Python · SQLite</span></footer>
+      <footer class="footer"><span>Survival Server <b>0.4</b></span><span>Python · SQLite</span></footer>
     </div>
   </div>
 

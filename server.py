@@ -89,10 +89,7 @@ CREATE TABLE IF NOT EXISTS files (
   size INTEGER NOT NULL, sha256 TEXT NOT NULL, category TEXT NOT NULL,
   description TEXT NOT NULL, search_text TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL
 );
-CREATE TABLE IF NOT EXISTS external_refs (
-  id TEXT PRIMARY KEY, root_key TEXT NOT NULL, relative_path TEXT NOT NULL,
-  stamp TEXT NOT NULL, UNIQUE(root_key, relative_path)
-);
+CREATE TABLE IF NOT EXISTS external_refs (id TEXT PRIMARY KEY, root_key TEXT NOT NULL, relative_path TEXT NOT NULL, stamp TEXT NOT NULL, UNIQUE(root_key,relative_path));
 CREATE INDEX IF NOT EXISTS idx_files_category ON files(category);
 CREATE INDEX IF NOT EXISTS idx_files_date ON files(created_at);
 CREATE TABLE IF NOT EXISTS emergency_plan (
@@ -655,6 +652,7 @@ def https_origin(url):
     return f"https://{host}:{port}" if port not in (None, 443) else f"https://{host}"
 
 
+
 class SurvivalHTTPServer(ThreadingHTTPServer):
     daemon_threads = False
     allow_reuse_address = True
@@ -698,6 +696,7 @@ class SurvivalHandler(BaseHTTPRequestHandler):
         path = getattr(self, "path", "-").partition("?")[0]
         self.log_message('"%s %s %s" %s %s', method, path, self.request_version, code, size)
 
+
     def log_message(self, fmt, *args):
         safe = re.sub(r"[\x00-\x1f\x7f]", "?", fmt % args)
         print(f"[{dt.datetime.now().strftime('%H:%M:%S')}] {self._client_ip()} {safe}")
@@ -712,6 +711,7 @@ class SurvivalHandler(BaseHTTPRequestHandler):
                     if origin in self.server.public_urls:
                         return origin
         return None
+
 
     def _client_ip(self):
         if self.server.public_urls and self._proxy_origin():
@@ -899,10 +899,13 @@ class SurvivalHandler(BaseHTTPRequestHandler):
                 accounts.execute("BEGIN")
                 user = self._session(csrf=(method == "POST"), connection=accounts)
                 account_generation = accounts.execute(
-                    "SELECT COALESCE(MAX(id), 0) FROM audit WHERE detail=? "
-                    "AND action IN ('user_create', 'user_delete')", (user["username"],)
-                ).fetchone()[0]
-            user["pin_owner"] = f"{user['username']}:{account_generation}"
+                    "SELECT COALESCE(MAX(id), 0), COALESCE(MAX(action='user_delete'), 0) "
+                    "FROM audit WHERE detail=? AND action IN ('user_create', 'user_delete')",
+                    (user["username"],)
+                ).fetchone()
+            generation, was_deleted = account_generation
+            user["pin_owner"] = f"{user['username']}:{generation}"
+            user["pin_legacy_owner"] = None if was_deleted else user["username"]
             try:
                 result = apply(self.server.data_dir, user, self._body_json(limit=128 * 1024) if method == "POST" else None)
             except PermissionError:
@@ -1139,6 +1142,7 @@ class SurvivalHandler(BaseHTTPRequestHandler):
         self._headers(200, "image/png", len(png), {"Content-Security-Policy": "default-src 'none'; sandbox"})
         self.wfile.write(png)
 
+
     def _send_stream(self, stream, meta, size, inline):
         safe_inline = inline and meta["mime"] in INLINE_MIMES
         disposition = "inline" if safe_inline else "attachment"
@@ -1186,8 +1190,8 @@ class SurvivalHandler(BaseHTTPRequestHandler):
     def _delete(self, file_id):
         with contextlib.closing(connect(self.server.data_dir)) as con:
             con.execute("BEGIN IMMEDIATE")
-            if con.execute("SELECT 1 FROM external_refs WHERE id=?", (file_id,)).fetchone():
-                raise ApiError(403, "Exclusão de arquivo externo bloqueada")
+            if con.execute("SELECT 1 FROM external_refs WHERE id=?",(file_id,)).fetchone():
+                raise ApiError(403,"Exclusão de arquivo externo bloqueada")
             r = con.execute("DELETE FROM files WHERE id=?", (file_id,))
             con.commit()
         if r.rowcount == 0:

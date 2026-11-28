@@ -51,8 +51,10 @@ def mutate(con, user, body):
             "INSERT INTO pins VALUES(?,?) ON CONFLICT(user) DO UPDATE SET payload=excluded.payload",
             (owner, serialized),
         )
+        if user.get("pin_legacy_owner"):
+            con.execute("DELETE FROM pins WHERE user=?", (user["pin_legacy_owner"],))
     elif action == "pin_delete":
-        con.execute("DELETE FROM pins WHERE user=?", (owner,))
+        con.execute("DELETE FROM pins WHERE user IN (?,?)", (owner, user.get("pin_legacy_owner")))
     elif user["role"] != "admin":
         raise PermissionError("Somente administradores")
     elif action == "supply_add":
@@ -94,6 +96,8 @@ def apply(data, user, body=None):
             done = {row["id"]: bool(row["done"]) for row in con.execute("SELECT * FROM checks")}
             owner = user.get("pin_owner", user["username"])
             pin = con.execute("SELECT payload FROM pins WHERE user=?", (owner,)).fetchone()
+            if pin is None and user.get("pin_legacy_owner"):
+                pin = con.execute("SELECT payload FROM pins WHERE user=?", (user["pin_legacy_owner"],)).fetchone()
             messages = con.execute("SELECT * FROM messages ORDER BY id DESC LIMIT 100").fetchall()
             return {
                 "messages": [dict(row) for row in reversed(messages)],
