@@ -163,17 +163,14 @@ def capture(page, directory, name):
 
 
 def check_services(page, expect, directory, prefix, mobile):
-    home = page.locator("#homeServices")
-    for service in ("Jellyfin", "SurvivalServer"):
-        expect(home.get_by_role("heading", name=service)).to_be_visible()
-    expect(home.get_by_role("heading", name="Kiwix")).to_have_count(0)
-    expect(home.get_by_role("heading", name="Cockpit")).to_have_count(0 if mobile else 1)
+    expect(page.locator("#ruby")).to_be_visible()
+    expect(page.locator("#ruby h1")).to_have_text("Survival Server")
 
     go_to_page(page, "services", mobile=mobile)
     all_services = page.locator("#allServices")
     kiwix = all_services.locator(".nas-service-card").filter(has=page.get_by_role("heading", name="Kiwix"))
-    expect(kiwix).to_contain_text("Planejado")
-    expect(kiwix.get_by_role("link")).to_have_count(0)
+    expect(kiwix).to_contain_text("Instalado")
+    expect(kiwix.get_by_role("link")).to_have_count(1)
     expect(all_services.get_by_role("heading", name="Cockpit")).to_have_count(0 if mobile else 1)
     links = all_services.get_by_role("link")
     assert links.count() > 0, "Os atalhos dos serviços instalados não foram mostrados."
