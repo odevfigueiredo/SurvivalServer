@@ -1,5 +1,12 @@
 # Registro de alterações
 
+## Recuperação da produção — API 0.4.2
+
+- Reconcilia a interface ativa no Raspberry Pi com os controles de segurança do Git. Inclui os atalhos ntfy e Kiwix da instalação.
+- Recupera o publicador ntfy, o código Survival Maps, scripts operacionais, unidades systemd, proxies Nginx e cinco composições Docker parametrizáveis.
+- Recupera favoritos legados da conta original, regrava a galeria com capturas sintéticas e publica a documentação em português e inglês.
+- Registra componentes ausentes e a validação na [auditoria de produção](docs/PRODUCTION_RECOVERY.md).
+
 ## Ruby 4.0 — Operações e central familiar
 
 - Painel administrativo com saúde do HD, SMART, energia, alertas no portal, transferências e inventário. Modelos de coleta, backup Restic, verificação SHA-256 e ingestão de cartografia bruta do IBGE.
