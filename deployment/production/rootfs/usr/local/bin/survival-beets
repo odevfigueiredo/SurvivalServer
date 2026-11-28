@@ -1,0 +1,60 @@
+#!/bin/bash
+set -euo pipefail
+
+MUSIC="@NAS_ROOT@/01 - Entretenimento/Músicas"
+CONFIG="@NAS_ROOT@/99 - Sistema/AppData/Beets"
+
+mountpoint -q @NAS_ROOT@ || {
+    echo "ERRO: HD nao montado."
+    exit 1
+}
+
+test -d "$MUSIC"
+test -f "$CONFIG/config.yaml"
+
+TTY=()
+
+if [ -t 0 ] && [ -t 1 ]; then
+    TTY=(-it)
+fi
+
+if [ "${1:-}" = "--sample" ]; then
+
+    FILES=()
+
+    while IFS= read -r -d '' FILE; do
+        FILES+=("/music/${FILE#"$MUSIC"/}")
+    done < <(
+        find "$MUSIC" -type f \
+        \( -iname '*.mp3' \
+        -o -iname '*.flac' \
+        -o -iname '*.m4a' \
+        -o -iname '*.ogg' \
+        -o -iname '*.opus' \
+        -o -iname '*.wav' \) \
+        -print0 | head -z -n 5
+    )
+
+    if [ "${#FILES[@]}" -eq 0 ]; then
+        echo "Nenhuma musica encontrada."
+        exit 1
+    fi
+
+    set -- -v import -s -q "${FILES[@]}"
+fi
+
+exec docker run --rm "${TTY[@]}" \
+    --cpus=0.75 \
+    --memory=768m \
+    --cpu-shares=128 \
+    --blkio-weight=100 \
+    --security-opt=no-new-privileges:true \
+    --user "$(id -u admin):$(id -g admin)" \
+    --mount "type=bind,src=$MUSIC,dst=/music,readonly" \
+    --mount "type=bind,src=$CONFIG,dst=/config" \
+    -e HOME=/config \
+    -e BEETSDIR=/config \
+    -e TZ=America/Sao_Paulo \
+    --entrypoint /lsiopy/bin/beet \
+    lscr.io/linuxserver/beets:latest \
+    -c /config/config.yaml "$@"

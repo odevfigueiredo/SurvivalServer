@@ -1,0 +1,128 @@
+#!/bin/bash
+set -euo pipefail
+
+if [ "$(id -u)" = "0" ]; then
+    echo "Execute como admin, sem sudo."
+    exit 1
+fi
+
+BASE="@NAS_ROOT@/04 - Biblioteca Offline/Mapas Offline/Mapas Interativos (PMTiles)"
+
+guard() {
+    sudo -n /usr/local/sbin/survival-storage check
+
+    test -d "$BASE"
+    test ! -L "$BASE"
+
+    FREE="$(df -B1 --output=avail "$BASE" | tail -n 1)"
+
+    if [ "$FREE" -lt 53687091200 ]; then
+        echo "Reserva minima de 50 GiB atingida."
+        exit 1
+    fi
+}
+
+guard
+
+exec 9>"$BASE/.download.lock"
+flock -n 9 || {
+    echo "Outro download de mapas esta em andamento."
+    exit 1
+}
+
+SOURCE=""
+
+for DAYS in 1 2 3; do
+    DATE="$(date -u -d "$DAYS days ago" +%Y%m%d)"
+    URL="https://build.protomaps.com/$DATE.pmtiles"
+
+    if timeout 45 pmtiles show "$URL" >/dev/null 2>&1; then
+        SOURCE="$URL"
+        break
+    fi
+done
+
+if [ -z "$SOURCE" ]; then
+    echo "Nenhuma compilacao recente encontrada."
+    exit 1
+fi
+
+echo "Fonte: $SOURCE"
+
+download_map() {
+    NAME="$1"
+    shift
+
+    guard
+
+    DEST="$BASE/$NAME.pmtiles"
+    PART="$BASE/$NAME.pmtiles.part"
+
+    if [ -e "$DEST" ]; then
+        echo "Preservando mapa existente: $NAME"
+        return
+    fi
+
+    if [ -e "$PART" ] || [ -L "$PART" ]; then
+        echo "Extracao parcial existente: $PART"
+        echo "Revise o arquivo parcial antes de tentar novamente."
+        return 1
+    fi
+
+    echo "===== BAIXANDO $NAME ====="
+
+    nice -n 10 ionice -c 2 -n 7 \
+        pmtiles extract \
+        "$SOURCE" "$PART" \
+        --download-threads=2 "$@"
+
+    guard
+
+    echo "===== VALIDANDO $NAME ====="
+
+    pmtiles verify "$PART"
+    pmtiles show "$PART"
+
+    chmod 644 "$PART"
+    ln "$PART" "$DEST"
+    rm "$PART"
+
+    du -h "$DEST"
+}
+
+case "${1:-inicial}" in
+    inicial)
+        download_map mundo --maxzoom=5
+        download_map rio-de-janeiro \
+            --bbox=-45,-24,-40.7,-20.6 \
+            --maxzoom=15
+        ;;
+    mundo)
+        download_map mundo --maxzoom=5
+        ;;
+    rio)
+        download_map rio-de-janeiro \
+            --bbox=-45,-24,-40.7,-20.6 \
+            --maxzoom=15
+        ;;
+    brasil)
+        download_map brasil \
+            --bbox=-74.1,-34,-34,5.4 \
+            --maxzoom=15
+        ;;
+    america-do-sul)
+        download_map america-do-sul \
+            --bbox=-82,-56,-34,13 \
+            --maxzoom=12
+        ;;
+    *)
+        echo "Opcoes: inicial, mundo, rio, brasil, america-do-sul"
+        exit 1
+        ;;
+esac
+
+echo "===== MAPAS DISPONIVEIS ====="
+
+find "$BASE" -maxdepth 1 -type f \
+    -name '*.pmtiles' \
+    -printf '%f\n'

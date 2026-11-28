@@ -1,0 +1,9 @@
+# Managed by Survival Ruby4
+[Unit]
+Description=Periodic Survival Ruby4 check
+[Timer]
+OnCalendar=Sun *-*-* 05:00:00
+RandomizedDelaySec=10min
+Persistent=true
+[Install]
+WantedBy=timers.target

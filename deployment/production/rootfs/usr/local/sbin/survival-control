@@ -1,0 +1,157 @@
+#!/bin/bash
+set -u
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+if [ "$EUID" -ne 0 ]; then
+    echo "Execute: sudo survival-control"
+    exit 1
+fi
+
+diagnostico() {
+    echo "===== SURVIVAL NAS ====="
+    hostname
+    uptime -p
+    date
+
+    echo "===== ENERGIA ====="
+    cat /etc/survival-nas/energy.conf
+    survival-energy status
+
+    echo "===== MEMORIA ====="
+    free -h
+    swapon --show
+
+    echo "===== ARMAZENAMENTO ====="
+    df -h /
+
+    echo "===== REDE ====="
+    ip -br -4 addr show
+
+    echo "===== SERVICOS ====="
+    for S in ssh docker nginx netdata survival-fan \
+        survival-power survival-energy smartmontools \
+        cockpit.socket; do
+        printf '%-25s %s\n' "$S" "$(systemctl is-active "$S")"
+    done
+
+    echo "===== FALHAS ====="
+    systemctl --failed --no-pager
+}
+
+rede() {
+    echo "===== INTERFACES ====="
+    ip -br addr
+    echo "===== NETWORKMANAGER ====="
+    nmcli device status
+    echo "===== CONEXOES ATIVAS ====="
+    nmcli connection show --active
+    echo "===== WIFI ====="
+    iw dev @WIFI_INTERFACE@ link
+    iw dev @WIFI_INTERFACE@ get power_save
+    echo "===== ROTAS ====="
+    ip route
+}
+
+containers() {
+    echo "===== CONTAINERS ====="
+    docker ps -a
+    echo "===== RECURSOS ====="
+    docker stats --no-stream
+    echo "===== ARMAZENAMENTO DOCKER ====="
+    docker system df
+}
+
+armazenamento() {
+    echo "===== DISCOS ====="
+    lsblk -o NAME,SIZE,MODEL,FSTYPE,TRAN,MOUNTPOINTS
+    echo "===== ESPACO ====="
+    df -h -x tmpfs -x devtmpfs
+    echo "===== USB ====="
+    lsusb -t
+    echo "===== SMART ====="
+    systemctl is-active smartmontools.service
+}
+
+seguranca() {
+    echo "===== UFW ====="
+    ufw status verbose
+    echo "===== DOCKER IPV4 ====="
+    iptables -L DOCKER-USER -n -v
+    echo "===== DOCKER IPV6 ====="
+    ip6tables -L DOCKER-USER -n -v
+    echo "===== PORTAS ====="
+    ss -lntup
+}
+
+confirmar_energia() {
+    echo "ATENCAO: esta operacao encerra conexoes e servicos."
+    echo "Verifique se nao existem transferencias em andamento."
+    read -r -p "Digite SIM para confirmar: " CONFIRMA
+
+    if [ "$CONFIRMA" = "SIM" ]; then
+        systemctl "$1"
+    else
+        echo "Operacao cancelada."
+    fi
+}
+
+while true; do
+    clear
+    echo "========================================"
+    echo "       SURVIVAL CONTROL v2.0"
+    echo "========================================"
+    echo "01 - Diagnostico geral"
+    echo "02 - Modo domestico"
+    echo "03 - Modo portatil"
+    echo "04 - Modo emergencia"
+    echo "05 - Ativar Netdata"
+    echo "06 - Suspender Netdata"
+    echo "07 - Diagnostico de rede"
+    echo "08 - Diagnostico Docker"
+    echo "09 - Armazenamento"
+    echo "10 - Seguranca e firewall"
+    echo "11 - Reiniciar servidor"
+    echo "12 - Desligamento seguro"
+    echo "13 - Survival Network"
+    echo "14 - Clientes do hotspot"
+    echo "15 - Criar backup agora"
+    echo "16 - Backups e agendamento"
+    echo "17 - Simular retencao"
+    echo "18 - Logs da rede"
+    echo "19 - Backups criptografados"
+    echo "00 - Sair"
+    echo "========================================"
+
+    read -r -p "Selecione: " OPCAO || exit 0
+    echo
+
+    case "$OPCAO" in
+        1|01) diagnostico ;;
+        2|02) survival-energy domestico ;;
+        3|03) survival-energy portatil ;;
+        4|04) survival-energy emergencia ;;
+        5|05) systemctl start netdata &&
+              systemctl is-active netdata ;;
+        6|06) systemctl stop netdata ;;
+        7|07) rede ;;
+        8|08) containers ;;
+        9|09) armazenamento ;;
+        10) seguranca ;;
+        11) confirmar_energia reboot ;;
+        12) confirmar_energia poweroff ;;
+        13) survival-network status ;;
+        14) survival-network clients ;;
+        15) systemctl start survival-backup.service &&
+            echo "Backup concluido." ;;
+        16) ls -lh /var/backups/survival-nas/
+            systemctl list-timers survival-backup.timer --all --no-pager ;;
+        17) survival-backup-retention --dry-run ;;
+        18) survival-network logs ;;
+        19) ls -lh @OPERATOR_HOME@/survival-export/ ;;
+        0|00) exit 0 ;;
+        *) echo "Opcao invalida." ;;
+    esac
+
+    echo
+    read -r -p "Pressione ENTER para voltar..." || exit 0
+done

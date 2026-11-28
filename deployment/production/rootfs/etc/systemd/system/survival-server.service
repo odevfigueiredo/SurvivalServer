@@ -1,0 +1,60 @@
+[Unit]
+Description=Survival Server - Biblioteca e Plano Familiar Offline
+After=local-fs.target @MOUNT_UNIT@
+RequiresMountsFor=@NAS_ROOT@
+BindsTo=@MOUNT_UNIT@
+AssertPathIsMountPoint=@NAS_ROOT@
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=@SERVICE_USER@
+Group=@SERVICE_GROUP@
+
+WorkingDirectory=@INSTALL_ROOT@/apps/survival-server
+
+ExecStartPre=+/usr/local/sbin/survival-storage check
+ExecStart=/usr/bin/python3 -u @INSTALL_ROOT@/apps/survival-server/server.py --data "@SERVER_DATA@" run --host 127.0.0.1 --port 8765 --max-upload-mb 512
+
+Restart=on-failure
+RestartSec=10
+KillSignal=SIGINT
+TimeoutStopSec=60
+
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=TZ=America/Sao_Paulo
+
+Nice=5
+CPUQuota=100%
+MemoryHigh=384M
+MemoryMax=512M
+TasksMax=128
+IOWeight=50
+UMask=0077
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+CapabilityBoundingSet=
+
+ReadWritePaths="@SERVER_DATA_PARENT@"
+
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,77 @@
+#!/usr/bin/python3
+import concurrent.futures as cf, json, math, os, pathlib, shutil, struct, subprocess, time, urllib.request, zlib
+BASE=pathlib.Path('@NAS_ROOT@/04 - Biblioteca Offline/Mapas Offline/Cartas Topográficas/RJ - Elevacao Terrain Tiles z12')
+URL='https://s3.amazonaws.com/elevation-tiles-prod/terrarium'
+RESERVE=50*1024**3
+
+def guard():
+    subprocess.run(['sudo','-n','/usr/local/sbin/survival-storage','check'],check=True)
+    if not BASE.is_dir() or BASE.is_symlink() or shutil.disk_usage(BASE).free<RESERVE: raise RuntimeError('Diretorio invalido ou reserva de 50 GiB atingida')
+
+def xy(lon,lat,z):
+    n=2**z
+    return int((lon+180)/360*n),int((1-math.asinh(math.tan(math.radians(lat)))/math.pi)/2*n)
+
+def jobs():
+    for z in range(13):
+        n=2**z
+        a,c=xy(-45,-20.6,z); b,d=xy(-40.7,-24,z)
+        for x in range(max(0,a-1),min(n-1,b+1)+1):
+            for y in range(max(0,c-1),min(n-1,d+1)+1): yield z,x,y
+
+def valid_png(b):
+    if not b.startswith(b'\x89PNG\r\n\x1a\n'):return False
+    p=8; first=True
+    while p+12<=len(b):
+        l=struct.unpack_from('>I',b,p)[0]; end=p+12+l
+        if end>len(b):return False
+        typ=b[p+4:p+8]; data=b[p+8:p+8+l]
+        if zlib.crc32(typ+data)&0xffffffff!=struct.unpack_from('>I',b,p+8+l)[0]:return False
+        if first:
+            if typ!=b'IHDR' or l!=13 or struct.unpack_from('>II',data)!=(256,256):return False
+            first=False
+        if typ==b'IEND':return l==0 and end==len(b)
+        p=end
+    return False
+
+def fetch(job):
+    z,x,y=job; path=BASE/str(z)/str(x)/f'{y}.png'
+    if any(p.is_symlink() for p in (path,path.parent,path.parent.parent)):raise RuntimeError(f'Symlink recusado: {path}')
+    if path.is_file() and valid_png(path.read_bytes()):return 'existing'
+    path.parent.mkdir(parents=True,exist_ok=True)
+    if any(p.is_symlink() for p in (path.parent,path.parent.parent)):raise RuntimeError('Symlink recusado')
+    tmp=path.with_suffix('.png.part')
+    for attempt in range(4):
+        try:
+            req=urllib.request.Request(f'{URL}/{z}/{x}/{y}.png',headers={'User-Agent':'SurvivalMaps-offline-RJ/1.0'})
+            with urllib.request.urlopen(req,timeout=45) as r: b=r.read(2*1024*1024+1)
+            if len(b)>2*1024*1024 or not valid_png(b):raise ValueError('PNG invalido')
+            if tmp.is_symlink():raise RuntimeError('Symlink parcial recusado')
+            with open(tmp,'wb') as f:f.write(b)
+            os.replace(tmp,path)
+            return 'new'
+        except Exception as e:
+            if attempt==3:raise RuntimeError(f'Tile {z}/{x}/{y}: {e}') from e
+            time.sleep(2**attempt*2)
+
+def main():
+    guard(); all_jobs=list(jobs()); assert len(all_jobs)==3345
+    ready=BASE/'ready.json';ready.unlink(missing_ok=True)
+    done=0;new=0; failures=[]
+    print(f'Total de tiles: {len(all_jobs)}. Retomada por arquivo validado.',flush=True)
+    with cf.ThreadPoolExecutor(max_workers=2) as pool:
+        for start in range(0,len(all_jobs),40):
+            guard()
+            futs={pool.submit(fetch,j):j for j in all_jobs[start:start+40]}
+            for fut in cf.as_completed(futs):
+                try:new+=fut.result()=='new';done+=1
+                except Exception as e:failures.append(str(e));print(e,flush=True)
+            print(f'{done}/{len(all_jobs)} validados; {new} novos; {len(failures)} falhas',flush=True)
+            if failures:raise RuntimeError('Download interrompido apos falha; execute o servico novamente para retomar.')
+    guard();tmp=BASE/'ready.json.part'
+    if tmp.is_symlink():raise RuntimeError('Symlink recusado')
+    tmp.write_text(json.dumps({'version':1,'tiles':done,'maxzoom':12,'bounds':[-45,-24,-40.7,-20.6],'source':URL})+'\n')
+    os.replace(tmp,ready)
+    print('TOPOGRAFIA RJ COMPLETA. Atualize o navegador.',flush=True)
+
+if __name__=='__main__':main()

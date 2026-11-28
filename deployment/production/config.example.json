@@ -1,0 +1,27 @@
+{
+  "NAS_ROOT": "/srv/survival",
+  "INSTALL_ROOT": "/opt/survival-nas",
+  "SERVER_DATA": "/srv/survival/dados_survival",
+  "OPERATOR_HOME": "/home/survival",
+  "ZIM_DOWNLOADER": "/usr/local/bin/survival-baixar-acervo.sh",
+  "SERVICE_USER": "survival",
+  "SERVICE_GROUP": "survival",
+  "SERVICE_UID": 1000,
+  "SERVICE_GID": 1000,
+  "DISK_UUID": "00000000-0000-0000-0000-000000000000",
+  "HOME_UUID": "",
+  "AP_UUID": "",
+  "AP5_UUID": "",
+  "WIFI_INTERFACE": "wlan0",
+  "ETH_INTERFACE": "eth0",
+  "TLS_CERT": "/etc/nginx/ssl/survival-nas.crt",
+  "TLS_KEY": "/etc/nginx/ssl/survival-nas.key",
+  "NETDATA_AUTH_FILE": "/etc/nginx/survival-users",
+  "HTTPS_HOSTS": [
+    "nas.example",
+    "192.0.2.10"
+  ],
+  "LAN_CIDRS": [
+    "192.0.2.0/24"
+  ]
+}

@@ -1,0 +1,136 @@
+
+services:
+
+  filebrowser:
+
+    image: ghcr.io/gtsteffaniak/filebrowser@sha256:1396300152b59316f30edb468115acd3b8eaa3fc442dee1b5d8194b7be9b2fae
+
+    container_name: filebrowser
+
+    user: "@SERVICE_UID@:@SERVICE_GID@"
+
+    restart: "no"
+
+    mem_limit: 512m
+
+    cpus: 1.0
+
+
+
+    environment:
+
+      TZ: America/Sao_Paulo
+
+      FILEBROWSER_CONFIG: /home/filebrowser/data/config.yaml
+
+
+
+    security_opt:
+
+      - no-new-privileges:true
+
+
+
+    cap_drop:
+
+      - ALL
+
+
+
+    ports:
+
+      - "127.0.0.1:8087:8080/tcp"
+
+
+
+    volumes:
+
+      - type: bind
+
+        source: "@NAS_ROOT@/99 - Sistema/AppData/File Browser"
+
+        target: /home/filebrowser/data
+
+        bind:
+
+          create_host_path: false
+
+
+
+      - type: bind
+
+        source: "@NAS_ROOT@/00 - Caixa de Entrada"
+
+        target: /entrada
+
+        bind:
+
+          create_host_path: false
+
+
+
+      - type: bind
+
+        source: "@NAS_ROOT@/01 - Entretenimento"
+
+        target: /entretenimento
+
+        read_only: true
+
+        bind:
+
+          create_host_path: false
+
+
+
+      - type: bind
+
+        source: "@NAS_ROOT@/04 - Biblioteca Offline"
+
+        target: /biblioteca
+
+        read_only: true
+
+        bind:
+
+          create_host_path: false
+
+
+
+      - type: bind
+
+        source: "@NAS_ROOT@/10 - Compartilhamento"
+
+        target: /compartilhamento
+
+        bind:
+
+          create_host_path: false
+
+
+
+    healthcheck:
+
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8080/health"]
+
+      interval: 60s
+
+      timeout: 5s
+
+      start_period: 30s
+
+      retries: 3
+
+
+
+    logging:
+
+      driver: local
+
+      options:
+
+        max-size: "5m"
+
+        max-file: "3"
+
+        compress: "true"

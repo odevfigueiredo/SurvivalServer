@@ -1,0 +1,29 @@
+#!/bin/bash
+
+set -euo pipefail
+
+
+
+BASE="@NAS_ROOT@/04 - Biblioteca Offline/Enciclopédias"
+
+
+
+mapfile -d '' -t FILES < <(find "$BASE" -xdev -type f -iname '*.zim' -readable -print0 | sort -z)
+
+
+
+if [ "${#FILES[@]}" -eq 0 ]; then
+
+    echo "Nenhum arquivo ZIM legivel encontrado."
+
+    exit 1
+
+fi
+
+
+
+echo "Arquivos ZIM encontrados: ${#FILES[@]}"
+
+
+
+exec /usr/bin/kiwix-serve --address=127.0.0.1 --port=8091 --threads=2 --blockexternal "${FILES[@]}"

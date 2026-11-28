@@ -1,0 +1,12 @@
+[Unit]
+Description=Survival NAS - Restaurar perfil energetico
+After=systemd-modules-load.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/survival-nas/energy.conf
+ExecStart=/usr/local/sbin/survival-energy ${PROFILE}
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

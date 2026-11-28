@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Survival Maps</title>
+<link rel="stylesheet" href="/assets/maplibre-gl.css">
+<link rel="stylesheet" href="/style.css">
+<script src="/assets/maplibre-gl.js" defer></script>
+<script src="/assets/pmtiles.js" defer></script>
+<script src="/assets/basemaps.js" defer></script>
+<link rel="stylesheet" href="/places.css">
+<script src="/places.js" defer></script>
+<script src="/assets/maplibre-contour.js" defer></script>
+<script src="/terrain.js" defer></script>
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header>
+    <div>
+        <strong>SURVIVAL MAPS</strong>
+        <small>Cartografia offline</small>
+    </div>
+    <div class="controls">
+        <select id="region" aria-label="Região"></select>
+        <select id="theme" aria-label="Tema">
+            <option value="light">Claro</option>
+            <option value="dark">Escuro</option>
+        </select>
+        <a id="download" download>Baixar mapa</a>
+    </div>
+</header>
+
+<main id="map"></main>
+
+<footer>
+    <span id="coordinates">Coordenadas</span>
+    <span id="status">Inicializando...</span>
+</footer>
+</body>
+</html>

@@ -1,0 +1,87 @@
+#!/bin/bash
+set -euo pipefail
+
+case "${1:-status}" in
+    domestico)
+        MAX=1800000
+        ;;
+    portatil)
+        MAX=1500000
+        ;;
+    emergencia)
+        MAX=1000000
+        ;;
+    status)
+        echo "===== SURVIVAL ENERGY v2.0 ====="
+        for POLICY in /sys/devices/system/cpu/cpufreq/policy*; do
+            echo "Politica: $POLICY"
+            grep . "$POLICY"/scaling_{governor,min_freq,max_freq,cur_freq}
+        done
+        vcgencmd measure_temp
+        vcgencmd get_throttled
+        echo "===== MONITORAMENTO ====="
+        echo "Netdata inicializacao:"
+        systemctl is-enabled netdata.service || true
+        echo "Netdata estado:"
+        systemctl is-active netdata.service || true
+
+        exit 0
+        ;;
+    *)
+        echo "Uso: survival-energy {domestico|portatil|emergencia|status}"
+        exit 1
+        ;;
+esac
+
+if [ "$EUID" -ne 0 ]; then
+    echo "Execute com sudo."
+    exit 1
+fi
+
+for POLICY in /sys/devices/system/cpu/cpufreq/policy*; do
+    if [ ! -w "$POLICY/scaling_max_freq" ]; then
+        echo "Politica CPU indisponivel."
+        exit 1
+    fi
+
+    if [ "$MAX" -gt "$(cat "$POLICY/cpuinfo_max_freq")" ]; then
+        echo "Frequencia acima do limite suportado."
+        exit 1
+    fi
+
+    if [ "$MAX" -lt "$(cat "$POLICY/scaling_min_freq")" ]; then
+        echo "Frequencia abaixo do minimo configurado."
+        exit 1
+    fi
+done
+
+for POLICY in /sys/devices/system/cpu/cpufreq/policy*; do
+    echo ondemand > "$POLICY/scaling_governor"
+    echo "$MAX" > "$POLICY/scaling_max_freq"
+done
+
+
+
+# Survival Energy v2.0 - Politica de monitoramento
+if [ "${SURVIVAL_ENERGY_RESTORE:-0}" != "1" ]; then
+    case "$1" in
+        domestico|portatil)
+            echo "Ativando monitoramento Netdata..."
+            systemctl enable --now netdata.service
+            ;;
+        emergencia)
+            echo "Suspendendo monitoramento Netdata..."
+            systemctl disable --now netdata.service
+            ;;
+    esac
+fi
+
+# Salvar perfil energetico
+install -d -m 755 /etc/survival-nas
+STATE=$(mktemp /etc/survival-nas/.energy.XXXXXX)
+printf 'PROFILE=%s\n' "$1" > "$STATE"
+chmod 644 "$STATE"
+mv -f "$STATE" /etc/survival-nas/energy.conf
+
+echo "Perfil aplicado: $1"
+"$0" status

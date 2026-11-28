@@ -1,0 +1,124 @@
+
+services:
+
+  kavita:
+
+    image: ${KAVITA_IMAGE}
+
+    container_name: kavita
+
+    user: "@SERVICE_UID@:@SERVICE_GID@"
+
+    restart: "no"
+
+    mem_limit: 1g
+
+    cpus: 1.0
+
+
+
+    environment:
+
+      TZ: America/Sao_Paulo
+
+
+
+    security_opt:
+
+      - no-new-privileges:true
+
+
+
+    cap_drop:
+
+      - ALL
+
+
+
+    ports:
+
+      - "127.0.0.1:8088:5000/tcp"
+
+
+
+    volumes:
+
+      - type: bind
+
+        source: "@NAS_ROOT@/99 - Sistema/AppData/Kavita/config"
+
+        target: /kavita/config
+
+        bind:
+
+          create_host_path: false
+
+
+
+      - type: bind
+
+        source: "@NAS_ROOT@/04 - Biblioteca Offline/Apostilas"
+
+        target: /apostilas
+
+        read_only: true
+
+        bind:
+
+          create_host_path: false
+
+
+
+      - type: bind
+
+        source: "@NAS_ROOT@/04 - Biblioteca Offline/Cursos"
+
+        target: /cursos
+
+        read_only: true
+
+        bind:
+
+          create_host_path: false
+
+
+
+      - type: bind
+
+        source: "@NAS_ROOT@/04 - Biblioteca Offline/Livros"
+
+        target: /livros
+
+        read_only: true
+
+        bind:
+
+          create_host_path: false
+
+
+
+      - type: bind
+
+        source: "@NAS_ROOT@/04 - Biblioteca Offline/Quadrinhos"
+
+        target: /quadrinhos
+
+        read_only: true
+
+        bind:
+
+          create_host_path: false
+
+
+
+    logging:
+
+      driver: local
+
+      options:
+
+        max-size: "5m"
+
+        max-file: "3"
+
+        compress: "true"

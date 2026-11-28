@@ -1,0 +1,11 @@
+[Unit]
+Description=Survival NAS - Atualizar biblioteca Kiwix
+After=survival-kiwix.service
+ConditionPathIsMountPoint=@NAS_ROOT@
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/survival-kiwix-refresh
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=120

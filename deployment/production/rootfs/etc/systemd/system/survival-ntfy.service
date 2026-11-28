@@ -1,0 +1,31 @@
+[Unit]
+Description=Survival ntfy private LAN notifications
+After=network.target
+[Service]
+User=@SERVICE_USER@
+Group=@SERVICE_GROUP@
+ExecStart=@INSTALL_ROOT@/ntfy/ntfy serve --config /etc/survival-ntfy/server.yml
+Restart=on-failure
+RestartSec=5
+StateDirectory=survival-ntfy
+StateDirectoryMode=0700
+UMask=0077
+Environment=GOMAXPROCS=2
+Nice=10
+CPUQuota=50%
+MemoryHigh=128M
+MemoryMax=256M
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+[Install]
+WantedBy=multi-user.target

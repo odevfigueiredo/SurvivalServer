@@ -1,0 +1,94 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+
+if [ "$EUID" -ne 0 ]; then
+    echo "Execute: sudo survival-backup"
+    exit 1
+fi
+
+BASE=/var/backups/survival-nas
+
+install -d -m 700 "$BASE"
+
+WORK=$(mktemp -d "$BASE/.tmp.XXXXXXXX")
+trap 'rm -rf -- "$WORK"' EXIT
+
+DEST="$BASE/$(date +%Y%m%d-%H%M%S)-${WORK##*.}"
+
+CANDIDATES=(
+    etc/survival-nas
+    etc/netplan
+    etc/NetworkManager
+    etc/ufw
+    etc/docker
+    etc/containerd
+    etc/nginx
+    etc/netdata
+    etc/cockpit
+    etc/ssh
+    etc/systemd/system
+    etc/systemd/journald.conf.d
+    etc/rpi/swap.conf.d
+    etc/apt/sources.list
+    etc/apt/sources.list.d
+    etc/apt/keyrings
+    etc/smartd.conf
+    etc/default/smartmontools
+    etc/fstab
+    etc/hostname
+    etc/hosts
+    etc/sysctl.d
+    etc/modprobe.d
+    boot/firmware/config.txt
+    boot/firmware/cmdline.txt
+    "@INSTALL_ROOT_REL@/stacks"
+    usr/local/sbin/survival-fan.sh
+    usr/local/sbin/survival-power.py
+    usr/local/sbin/survival-energy
+    usr/local/sbin/survival-control
+    usr/local/sbin/survival-backup
+    usr/local/sbin/survival-backup-retention
+    usr/local/sbin/survival-network
+    usr/local/sbin/survival-docker-firewall.sh
+)
+
+FILES=()
+
+for ITEM in "${CANDIDATES[@]}"; do
+    if [ -e "/$ITEM" ]; then
+        FILES+=("$ITEM")
+    fi
+done
+
+echo "===== SURVIVAL BACKUP v1.0 ====="
+echo "Criando backup das configuracoes..."
+
+tar -czf "$WORK/config.tar.gz" -C / -- "${FILES[@]}"
+
+dpkg-query -W > "$WORK/packages.txt"
+apt-mark showmanual > "$WORK/manual-packages.txt"
+uname -a > "$WORK/kernel.txt"
+cp /etc/os-release "$WORK/os-release.txt"
+
+echo "Verificando integridade..."
+
+tar -tzf "$WORK/config.tar.gz" > "$WORK/contents.txt"
+
+(
+    cd "$WORK"
+    sha256sum config.tar.gz packages.txt \
+        manual-packages.txt kernel.txt \
+        os-release.txt contents.txt > SHA256SUMS
+
+    sha256sum -c SHA256SUMS
+)
+
+mv -- "$WORK" "$DEST"
+trap - EXIT
+
+echo
+echo "Backup criado com sucesso:"
+echo "$DEST"
+
+du -sh "$DEST"

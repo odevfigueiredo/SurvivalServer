@@ -1,0 +1,82 @@
+#!/bin/bash
+set -euo pipefail
+
+BASE="@NAS_ROOT@"
+UUID="@DISK_UUID@"
+
+check() {
+    if ! mountpoint -q "$BASE"; then
+        echo "ERRO: HD nao montado." >&2
+        return 1
+    fi
+
+    CURRENT=$(findmnt -rn -M "$BASE" -o UUID)
+
+    if [ "$CURRENT" != "$UUID" ]; then
+        echo "ERRO: UUID incorreto." >&2
+        return 1
+    fi
+
+    if [ "$(findmnt -rn -M "$BASE" -o FSTYPE)" != "ext4" ]; then
+        echo "ERRO: sistema de arquivos incorreto." >&2
+        return 1
+    fi
+
+    OPTIONS=$(findmnt -rn -M "$BASE" -o OPTIONS)
+
+    case ",$OPTIONS," in
+        *,rw,*) ;;
+        *)
+            echo "ERRO: HD somente para leitura." >&2
+            return 1
+            ;;
+    esac
+
+    echo "OK: HD correto montado em leitura e escrita."
+}
+
+case "${1:-status}" in
+
+    check)
+        check
+        ;;
+
+    status)
+        echo "===== SURVIVAL STORAGE v1.0 ====="
+
+        echo "===== DISPOSITIVOS ====="
+        lsblk -o NAME,SIZE,MODEL,FSTYPE,MOUNTPOINTS
+
+        echo "===== VALIDACAO ====="
+
+        if check; then
+            echo "===== MONTAGEM ====="
+            findmnt "$BASE"
+
+            echo "===== CAPACIDADE ====="
+            df -hT "$BASE"
+
+            echo "===== DIRETORIOS ====="
+            ls -ld "$BASE"/*/
+
+        else
+            echo "Armazenamento indisponivel."
+            exit 1
+        fi
+
+        echo "===== ALIMENTACAO ====="
+        vcgencmd get_throttled
+        ;;
+
+    logs)
+        journalctl -k -b --no-pager |
+        grep -Ei 'sda|JBD2|EXT4-fs|I/O error|uas_eh|USB disconnect' |
+        tail -n 60 || true
+        ;;
+
+    *)
+        echo "Uso: survival-storage {status|check|logs}"
+        exit 1
+        ;;
+
+esac

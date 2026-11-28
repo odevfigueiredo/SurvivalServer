@@ -1,0 +1,9 @@
+# Managed by Survival Ruby4
+[Unit]
+Description=Periodic Survival Ruby4 smart
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=30min
+Persistent=true
+[Install]
+WantedBy=timers.target

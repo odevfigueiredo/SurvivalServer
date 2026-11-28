@@ -1,0 +1,64 @@
+#!/usr/bin/python3
+
+import os
+import re
+import sys
+import time
+import shutil
+import subprocess
+from pathlib import Path
+
+if os.geteuid() != 0:
+    sys.exit("Execute com sudo.")
+
+if sys.argv[1:] not in ([], ["--dry-run"], ["--apply"]):
+    sys.exit("Uso: survival-backup-retention [--dry-run|--apply]")
+
+BASE = Path("/var/backups/survival-nas")
+RETENTION_DAYS = 60
+MIN_BACKUPS = 3
+APPLY = "--apply" in sys.argv
+
+pattern = re.compile(r"\d{8}-\d{6}-[A-Za-z0-9]+")
+
+backups = sorted(
+    (
+        p for p in BASE.iterdir()
+        if p.is_dir()
+        and not p.is_symlink()
+        and pattern.fullmatch(p.name)
+        and (p / "SHA256SUMS").is_file()
+    ),
+    key=lambda p: p.name,
+    reverse=True
+)
+
+print("===== SURVIVAL BACKUP RETENTION =====")
+print(f"Backups encontrados: {len(backups)}")
+print(f"Retencao: {RETENTION_DAYS} dias")
+print(f"Minimo preservado: {MIN_BACKUPS}")
+print(f"Modo: {'APLICAR' if APPLY else 'SIMULACAO'}")
+
+if len(backups) <= MIN_BACKUPS:
+    print("Nenhum backup precisa ser removido.")
+    sys.exit(0)
+
+for backup in backups[:MIN_BACKUPS]:
+    subprocess.run(
+        ["sha256sum", "-c", "SHA256SUMS"],
+        cwd=backup,
+        check=True
+    )
+
+cutoff = time.time() - RETENTION_DAYS * 86400
+removed = 0
+
+for backup in backups[MIN_BACKUPS:]:
+    if backup.stat().st_mtime < cutoff:
+        print(f"Candidato a remocao: {backup.name}")
+
+        if APPLY:
+            shutil.rmtree(backup)
+            removed += 1
+
+print(f"Backups removidos: {removed}")

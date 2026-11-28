@@ -1,0 +1,20 @@
+[Unit]
+Description=Survival NAS - PiGallery2
+Requires=docker.service
+After=docker.service @MOUNT_UNIT@
+RequiresMountsFor=@NAS_ROOT@
+BindsTo=@MOUNT_UNIT@
+AssertPathIsMountPoint=@NAS_ROOT@
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=@INSTALL_ROOT@/stacks/pigallery2
+ExecStartPre=/usr/local/sbin/survival-storage check
+ExecStart=/usr/bin/docker compose up -d --pull never
+ExecStop=/usr/bin/docker compose stop -t 30 pigallery2
+TimeoutStartSec=180
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,16 @@
+# Managed by Survival Ruby4
+[Unit]
+Description=Survival Ruby4 check
+RequiresMountsFor=@NAS_ROOT@
+BindsTo=@MOUNT_UNIT@
+After=@MOUNT_UNIT@
+After=survival-ruby-status.service
+[Service]
+Type=oneshot
+ExecStart=@INSTALL_ROOT@/ruby4/backup.sh check
+Nice=15
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+CPUQuota=75%
+TimeoutStartSec=6h
+UMask=0077

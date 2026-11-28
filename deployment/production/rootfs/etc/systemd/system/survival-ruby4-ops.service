@@ -1,0 +1,16 @@
+# Managed by Survival Ruby4
+[Unit]
+Description=Survival Ruby4 ops
+After=survival-ruby-status.service
+[Service]
+Type=oneshot
+RuntimeDirectory=survival-ruby4
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+ExecStart=@INSTALL_ROOT@/ruby4/ops.py collect
+Nice=15
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+CPUQuota=75%
+TimeoutStartSec=6h
+UMask=0077

@@ -1,0 +1,18 @@
+[Unit]
+Description=Survival Maps - download de topografia RJ
+Wants=network-online.target
+After=network-online.target @MOUNT_UNIT@
+RequiresMountsFor=@NAS_ROOT@
+BindsTo=@MOUNT_UNIT@
+[Service]
+Type=oneshot
+User=@SERVICE_USER@
+Group=@SERVICE_GROUP@
+UMask=0022
+ExecStartPre=+/usr/local/sbin/survival-storage check
+ExecStart=/usr/local/bin/survival-baixar-topografia-rj
+TimeoutStartSec=infinity
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+RemainAfterExit=yes

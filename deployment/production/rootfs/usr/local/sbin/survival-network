@@ -1,0 +1,150 @@
+#!/bin/bash
+set -euo pipefail
+
+HOME_UUID="@HOME_UUID@"
+AP_UUID="@AP_UUID@"
+AP5_UUID="@AP5_UUID@"
+
+status() {
+    echo "===== SURVIVAL NETWORK v2.0 ====="
+
+    ACTIVE=$(nmcli -t -f UUID,DEVICE connection show --active |
+        awk -F: '$2=="@WIFI_INTERFACE@" {print $1; exit}')
+
+    case "${ACTIVE:-desconectado}" in
+        "$HOME_UUID") echo "Modo: REDE RESIDENCIAL" ;;
+        "$AP_UUID") echo "Modo: HOTSPOT 2.4 GHz" ;;
+        "$AP5_UUID") echo "Modo: HOTSPOT 5 GHz" ;;
+        *) echo "Modo: OUTRO OU DESCONECTADO" ;;
+    esac
+
+    echo "===== INTERFACES ====="
+    ip -br -4 addr show
+
+    echo "===== ETHERNET ====="
+    ip -br link show @ETH_INTERFACE@
+
+    echo "===== CONEXOES ====="
+    nmcli device status
+
+    echo "===== ROTAS ====="
+    ip -4 route
+
+    echo "===== WIFI ====="
+    iw dev @WIFI_INTERFACE@ info
+    iw dev @WIFI_INTERFACE@ link
+    iw dev @WIFI_INTERFACE@ get power_save
+
+    echo "===== DESCOBERTA LOCAL ====="
+    systemctl is-active avahi-daemon || true
+}
+
+clients() {
+    TYPE=$(iw dev @WIFI_INTERFACE@ info |
+        awk '$1=="type" {print $2; exit}')
+
+    if [ "$TYPE" != "AP" ]; then
+        echo "O hotspot nao esta ativo."
+        return 0
+    fi
+
+    echo "===== CLIENTES DO HOTSPOT ====="
+    iw dev @WIFI_INTERFACE@ station dump
+
+    echo "===== VIZINHOS IPV4 ====="
+    ip -4 neigh show dev @WIFI_INTERFACE@
+}
+
+logs() {
+    journalctl -u NetworkManager -b -n 60 --no-pager
+}
+
+
+# Survival Network v2.0 - Recuperacao
+NM=org.freedesktop.NetworkManager
+OBJ=/org/freedesktop/NetworkManager
+
+require_root() {
+    if [ "$EUID" -ne 0 ]; then
+        echo "Execute com sudo." >&2
+        exit 1
+    fi
+}
+
+wlan_device() {
+    busctl call "$NM" "$OBJ" "$NM" \
+        GetDeviceByIpIface s @WIFI_INTERFACE@ |
+        awk -F'"' '{print $2}'
+}
+
+recovery() {
+    echo "===== CHECKPOINTS ATIVOS ====="
+    busctl get-property "$NM" "$OBJ" "$NM" Checkpoints
+}
+
+prepare() {
+    require_root
+
+    EXISTING=$(busctl get-property "$NM" "$OBJ" \
+        "$NM" Checkpoints)
+
+    if [ "$EXISTING" != "ao 0" ]; then
+        echo "Ja existe um checkpoint ativo." >&2
+        return 1
+    fi
+
+    DEVICE=$(wlan_device)
+    test -n "$DEVICE"
+
+    busctl call "$NM" "$OBJ" "$NM" \
+        CheckpointCreate aouu 1 "$DEVICE" 300 0 |
+        awk -F'"' '{print $2}'
+}
+
+validate_checkpoint() {
+    require_root
+
+    if [[ ! "$1" =~ ^/org/freedesktop/NetworkManager/Checkpoint/[0-9]+$ ]]; then
+        echo "Identificador invalido." >&2
+        return 1
+    fi
+
+    DEVICE=$(wlan_device)
+    test -n "$DEVICE"
+
+    DEVICES=$(busctl get-property "$NM" "$1" \
+        "$NM.Checkpoint" Devices)
+
+    if [ "$DEVICES" != "ao 1 \"$DEVICE\"" ]; then
+        echo "Checkpoint nao exclusivo da @WIFI_INTERFACE@." >&2
+        return 1
+    fi
+}
+
+confirm() {
+    validate_checkpoint "${1:-}"
+    busctl call "$NM" "$OBJ" "$NM" \
+        CheckpointDestroy o "$1"
+    echo "Checkpoint confirmado."
+}
+
+rollback() {
+    validate_checkpoint "${1:-}"
+    echo "Solicitando restauracao da rede..."
+    busctl call "$NM" "$OBJ" "$NM" \
+        CheckpointRollback o "$1"
+}
+
+case "${1:-status}" in
+    status) status ;;
+    clients) clients ;;
+    logs) logs ;;
+    recovery) recovery ;;
+    prepare) prepare ;;
+    confirm) confirm "${2:-}" ;;
+    rollback) rollback "${2:-}" ;;
+    *)
+        echo "Uso: survival-network {status|clients|logs|recovery|prepare|confirm ID|rollback ID}"
+        exit 1
+        ;;
+esac

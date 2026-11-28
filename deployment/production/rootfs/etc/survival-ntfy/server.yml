@@ -1,0 +1,8 @@
+# Modelo do servidor ntfy; os bancos e contas são criados localmente.
+base-url: "https://@PRIMARY_HOST@:8454"
+listen-http: "127.0.0.1:2586"
+behind-proxy: true
+auth-file: "/var/lib/survival-ntfy/auth.db"
+cache-file: "/var/lib/survival-ntfy/cache.db"
+auth-default-access: "deny-all"
+enable-login: true

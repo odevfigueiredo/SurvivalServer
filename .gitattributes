@@ -3,3 +3,6 @@
 deployment/*.sh text eol=lf
 deployment/*.sha256 text eol=lf
 deployment/ruby/**/*.sh text eol=lf
+
+# Scripts e templates do NAS precisam de finais LF em todas as plataformas.
+deployment/production/** text eol=lf

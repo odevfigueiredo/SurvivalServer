@@ -1,0 +1,49 @@
+services:
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    container_name: jellyfin
+
+    user: "@SERVICE_UID@:@SERVICE_GID@"
+    restart: "no"
+
+    mem_limit: 3g
+    cpus: 2.5
+
+    environment:
+      TZ: America/Sao_Paulo
+
+    security_opt:
+      - no-new-privileges:true
+
+    cap_drop:
+      - ALL
+
+    ports:
+      - "127.0.0.1:8096:8096/tcp"
+
+    volumes:
+      - type: bind
+        source: "@NAS_ROOT@/99 - Sistema/AppData/Jellyfin/config"
+        target: /config
+        bind:
+          create_host_path: false
+
+      - type: bind
+        source: "@NAS_ROOT@/99 - Sistema/Cache/Jellyfin"
+        target: /cache
+        bind:
+          create_host_path: false
+
+      - type: bind
+        source: "@NAS_ROOT@/01 - Entretenimento"
+        target: /media
+        read_only: true
+        bind:
+          create_host_path: false
+
+    logging:
+      driver: local
+      options:
+        max-size: "5m"
+        max-file: "3"
+        compress: "true"

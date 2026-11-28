@@ -1,4 +1,3 @@
-/docs
 
 # Dados da instalação, cópias e configurações locais
 __pycache__/
@@ -17,3 +16,26 @@ __pycache__/
 .env.*
 !.env.example
 /deployment/external-config.local.json
+
+# Recuperação local, credenciais e cópias de serviços
+/SurvivalServer-resgate*
+/rootfs/
+/inventario/
+/recovery-local/
+/deployment/production/config.local.json
+/deployment/production/rendered/
+/deployment/production/rootfs/**/publisher.json
+*.tar.gz
+*.tgz
+*.rar
+*.bak
+*.p12
+*.pfx
+*.crt
+*.db
+*.db-*
+
+# Notas de trabalho locais já existentes
+/docs/INTEGRACAO_SINAL_BACKUP.md
+/docs/MEMORIA_DO_PROJETO.md
+/docs/PROMPT_PARA_CODEX.md

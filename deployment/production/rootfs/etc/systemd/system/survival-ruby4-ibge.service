@@ -1,0 +1,19 @@
+# Managed by Survival Ruby4
+[Unit]
+Description=Survival Ruby4 ibge
+RequiresMountsFor=@NAS_ROOT@
+BindsTo=@MOUNT_UNIT@
+After=@MOUNT_UNIT@
+After=survival-ruby-status.service
+[Service]
+Type=oneshot
+User=@SERVICE_USER@
+Group=@SERVICE_GROUP@
+UMask=0022
+ExecStart=@INSTALL_ROOT@/ruby4/ibge.sh
+Nice=15
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+CPUQuota=75%
+TimeoutStartSec=6h
+UMask=0077

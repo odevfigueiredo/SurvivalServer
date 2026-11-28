@@ -1,0 +1,37 @@
+services:
+  pigallery2:
+    image: bpatrik/pigallery2@sha256:11c93ac881c1422a2385805e52ad84714bd401f2b659e78dd4384aa90254a1e1
+    container_name: pigallery2
+    user: "@SERVICE_UID@:@SERVICE_GID@"
+    restart: "no"
+    init: true
+    cpus: 1.0
+    mem_limit: 1g
+    pids_limit: 256
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      NODE_ENV: production
+      TZ: America/Sao_Paulo
+      Server-port: "8080"
+      Users-authenticationRequired: "true"
+      Database-type: sqlite
+      Sharing-enabled: "false"
+      Upload-enabled: "false"
+      Map-enabled: "false"
+      Indexing-reIndexingSensitivity: never
+    ports:
+      - "127.0.0.1:8089:8080"
+    volumes:
+      - "@NAS_ROOT@/99 - Sistema/AppData/PiGallery2/config:/app/data/config"
+      - "@NAS_ROOT@/99 - Sistema/AppData/PiGallery2/db:/app/data/db"
+      - "@NAS_ROOT@/02 - Fotos e Vídeos:/app/data/images:ro"
+      - "@NAS_ROOT@/99 - Sistema/Cache/PiGallery2:/app/data/tmp"
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:8080/',r=>{r.resume();process.exit(r.statusCode<400?0:1)}).on('error',()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s

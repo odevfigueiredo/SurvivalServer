@@ -1,0 +1,32 @@
+[Unit]
+Description=Survival NAS - Download Manager Kiwix e WikDict
+Wants=network-online.target
+After=network-online.target
+RequiresMountsFor=@NAS_ROOT@
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=@SERVICE_USER@
+Group=@SERVICE_GROUP@
+WorkingDirectory=@OPERATOR_HOME@
+
+Environment=HOME=@OPERATOR_HOME@
+Environment=PYTHONUNBUFFERED=1
+
+ExecStartPre=/usr/bin/mountpoint -q @NAS_ROOT@
+ExecStart=/bin/bash @ZIM_DOWNLOADER@ --velocidade 100M
+
+Restart=on-failure
+RestartSec=15min
+RestartPreventExitStatus=2
+
+KillMode=control-group
+TimeoutStopSec=30s
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=survival-acervo
+
+[Install]
+WantedBy=multi-user.target
