@@ -1,5 +1,13 @@
 # Registro de alterações
 
+## 0.5.0 — Configurações e aplicativo Android
+
+- Engrenagem para ajustar as preferências do dispositivo e trocar a senha da própria conta.
+- Painel administrativo para editar o nome do portal, a biblioteca, os limites de envio, a duração de novas sessões e os atalhos do NAS.
+- Cliente Android com conexão pelo endereço do servidor, autenticação com a conta existente e acesso às configurações e à biblioteca.
+- Exportações autenticadas do manifesto e dos favoritos de mapas, disponíveis também no aplicativo.
+- APK Android 1.0.1 assinado, com o ícone original e capturas das abas principais. Pacotes do Core para Windows, Linux e Raspberry Pi.
+
 ## Recuperação da produção — API 0.4.2
 
 - Reconcilia a interface ativa no Raspberry Pi com os controles de segurança do Git. Inclui os atalhos ntfy e Kiwix da instalação.

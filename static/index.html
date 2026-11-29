@@ -14,7 +14,9 @@
   <script src="/network.js" defer></script>
   <script src="/accounts.js" defer></script>
   <link rel="stylesheet" href="/ruby.css">
+  <link rel="stylesheet" href="/settings.css">
   <script src="/ruby.js" defer></script>
+  <script src="/settings.js" defer></script>
 </head>
 <body>
   <div class="app-shell" id="shell" hidden>
@@ -31,6 +33,7 @@
         <button class="nav-link" data-page="library"><span class="nav-emoji" aria-hidden="true">▤</span> Biblioteca</button>
         <button class="nav-link" data-page="emergency"><span class="nav-emoji" aria-hidden="true">✚</span> Plano familiar</button>
         <button class="nav-link" data-page="guide"><span class="nav-emoji" aria-hidden="true">⌁</span> Acesso na rede</button>
+        <button class="nav-link" data-page="settings"><span class="nav-emoji settings-gear" aria-hidden="true">⚙</span> Configurações</button>
         <button class="nav-link admin-only" data-page="accounts" hidden><span class="nav-emoji" aria-hidden="true">◎</span> Contas</button>
         <button class="nav-link admin-only" data-page="health" hidden><span class="nav-emoji" aria-hidden="true">⛨</span> Integridade e auditoria</button>
       </nav>
@@ -44,7 +47,10 @@
       <header class="topbar">
         <button class="icon-btn mobile-menu" id="menuBtn" aria-label="Abrir menu" aria-controls="sidebar" aria-expanded="false">☰</button>
         <div class="breadcrumb">CENTRAL / <span id="breadcrumb">VISÃO GERAL</span></div>
-        <div class="top-actions"><span class="offline-badge"><span class="mini-dot" aria-hidden="true"></span> REDE LOCAL</span></div>
+        <div class="top-actions">
+          <span class="offline-badge"><span class="mini-dot" aria-hidden="true"></span> REDE LOCAL</span>
+          <button type="button" id="settingsButton" class="icon-btn settings-button" data-go="settings" aria-label="Abrir configurações" title="Configurações"><span aria-hidden="true">⚙</span></button>
+        </div>
       </header>
       <main class="content">
         <section id="page-home" class="page active">
@@ -116,6 +122,113 @@
           </details>
           <p class="portal-local-note">O acesso usa HTTP. Use uma rede de confiança e mantenha o servidor fora da internet pública.</p>
         </section>
+        <section id="page-settings" class="page">
+          <header class="settings-header">
+            <div>
+              <h1>Configurações</h1>
+              <p class="lead">Ajuste seu dispositivo, proteja sua conta e gerencie o portal local.</p>
+            </div>
+            <span id="settingsRole" class="settings-role"></span>
+          </header>
+
+          <div class="settings-grid">
+            <section class="portal-card settings-card" aria-labelledby="preferencesHeading">
+              <h2 id="preferencesHeading">Preferências</h2>
+              <p>Salvas neste dispositivo para a sua conta.</p>
+              <form id="preferencesForm" class="portal-form settings-form">
+                <label for="prefStartPage">Página ao entrar</label>
+                <select id="prefStartPage">
+                  <option value="home">Início</option>
+                  <option value="library">Biblioteca</option>
+                  <option value="services">Serviços do NAS</option>
+                  <option value="emergency">Plano familiar</option>
+                  <option value="guide">Acesso na rede</option>
+                  <option value="settings">Configurações</option>
+                </select>
+                <label for="prefLibraryView">Visualização inicial da biblioteca</label>
+                <select id="prefLibraryView"><option value="grid">Grade</option><option value="list">Lista</option></select>
+                <div class="portal-actions">
+                  <button type="submit" class="primary-button">Salvar preferências</button>
+                </div>
+                <p id="preferencesStatus" class="settings-feedback" role="status" hidden></p>
+              </form>
+            </section>
+            <section class="portal-card settings-card" aria-labelledby="passwordHeading">
+              <h2 id="passwordHeading">Minha senha</h2>
+              <p>A alteração encerra todas as sessões da sua conta.</p>
+              <form id="changeOwnPassword" class="portal-form settings-form">
+                <input type="text" id="passwordUsername" autocomplete="username" hidden>
+                <label for="currentPassword">Senha atual</label>
+                <input id="currentPassword" type="password" autocomplete="current-password" maxlength="256" required>
+                <label for="newOwnPassword">Nova senha</label>
+                <input id="newOwnPassword" type="password" autocomplete="new-password" minlength="10" maxlength="256" required aria-describedby="newOwnPasswordHelp">
+                <small id="newOwnPasswordHelp">Use pelo menos 10 caracteres.</small>
+                <div class="portal-actions">
+                  <button type="submit" class="secondary-button">Alterar senha</button>
+                </div>
+                <p id="passwordStatus" class="settings-feedback" role="alert" hidden></p>
+              </form>
+            </section>
+            <section class="portal-card settings-card settings-wide admin-only" aria-labelledby="serverSettingsHeading" hidden>
+              <div class="settings-card-heading">
+                <div>
+                  <h2 id="serverSettingsHeading">Portal e biblioteca</h2>
+                  <p>Alterações administrativas compartilhadas com todos os dispositivos.</p>
+                </div>
+                <button id="reloadServerSettings" type="button" class="secondary-button">Recarregar</button>
+              </div>
+              <p id="settingsStatus" class="settings-feedback" role="status" hidden></p>
+              <form id="serverSettingsForm" class="portal-form settings-form" hidden>
+                <fieldset id="serverSettingsFields">
+                  <div class="settings-fields">
+                    <div class="settings-field">
+                      <label for="settingsName">Nome do servidor</label>
+                      <input id="settingsName" type="text" maxlength="64" required>
+                    </div>
+                    <div class="settings-field">
+                      <label for="settingsPageSize">Arquivos por página</label>
+                      <select id="settingsPageSize"><option value="20">20 arquivos</option><option value="50">50 arquivos</option><option value="100">100 arquivos</option></select>
+                    </div>
+                    <div class="settings-field">
+                      <label for="settingsSessionHours">Duração de novas sessões (horas)</label>
+                      <input id="settingsSessionHours" type="number" min="1" max="24" step="1" required>
+                    </div>
+                    <div class="settings-field">
+                      <label for="settingsUploadLimit">Limite de envio por arquivo (MiB)</label>
+                      <input id="settingsUploadLimit" type="number" min="1" step="1" aria-describedby="settingsUploadHelp" required>
+                      <small id="settingsUploadHelp"></small>
+                    </div>
+                  </div>
+                  <label class="settings-toggle"><input id="settingsPreviews" type="checkbox"> <span>Exibir miniaturas na biblioteca</span></label>
+                  <details class="portal-details settings-services">
+                    <summary>Atalhos dos serviços do NAS</summary>
+                    <p>Edite a porta e a visibilidade dos atalhos. Os serviços continuam sendo administrados no NAS.</p>
+                    <div id="settingsServices"></div>
+                  </details>
+                  <div class="portal-actions">
+                    <button type="submit" class="primary-button">Salvar no servidor</button>
+                  </div>
+                </fieldset>
+              </form>
+            </section>
+            <section class="portal-card settings-card" aria-labelledby="settingsAccessHeading">
+              <h2 id="settingsAccessHeading">Acesso e ferramentas</h2>
+              <div class="settings-links">
+                <button type="button" data-go="guide" class="secondary-button">Endereço da rede <span aria-hidden="true">↗</span></button>
+                <button type="button" data-go="library" class="secondary-button">Biblioteca <span aria-hidden="true">↗</span></button>
+                <button type="button" data-go="emergency" class="secondary-button">Plano familiar <span aria-hidden="true">↗</span></button>
+                <button type="button" data-go="services" class="secondary-button">Serviços do NAS <span aria-hidden="true">↗</span></button>
+                <button type="button" data-go="accounts" class="secondary-button admin-only" hidden>Contas e permissões <span aria-hidden="true">↗</span></button>
+                <button type="button" data-go="health" class="secondary-button admin-only" hidden>Integridade, operações e backups <span aria-hidden="true">↗</span></button>
+              </div>
+            </section>
+            <section class="portal-card settings-card admin-only" aria-labelledby="settingsDeploymentHeading" hidden>
+              <h2 id="settingsDeploymentHeading">Instalação ativa</h2>
+              <p>Porta de escuta, caminhos e certificados são configurados no host.</p>
+              <dl id="settingsDeployment" class="settings-deployment"></dl>
+            </section>
+          </div>
+        </section>
         <section id="page-accounts" class="page admin-only" hidden>
           <div class="portal-page-heading"><h1>Contas e <span>acessos</span></h1><p class="lead">Gerencie quem pode consultar ou administrar o servidor nos dispositivos da rede.</p></div>
           <p id="accountsStatus" class="accounts-status" role="status" hidden></p>
@@ -143,7 +256,7 @@
           </div>
         </section>
       </main>
-      <footer class="footer"><span>Survival Server <b>0.4</b></span><span>Python · SQLite</span></footer>
+      <footer class="footer"><span>Survival Server <b>0.5.0</b></span><span>Python · SQLite</span></footer>
     </div>
   </div>
 
@@ -153,6 +266,7 @@
       <div class="intro-line">SISTEMA AUTÔNOMO · ACESSO LOCAL</div>
       <h1>Sobrevivência começa com <span>preparação.</span></h1>
       <p>Entre para acessar sua biblioteca de conhecimento e documentos da rede local.</p>
+      <p id="loginNotice" class="settings-feedback" role="status" hidden></p>
       <form id="loginForm" method="post" action="/api/login">
         <label>USUÁRIO<input id="loginUsername" name="username" value="familia" autocomplete="username" required maxlength="32"></label>
         <label>SENHA<input id="loginPassword" name="password" type="password" autocomplete="current-password" required></label>

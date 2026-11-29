@@ -34,7 +34,7 @@ from pathlib import Path
 import external_library as ext
 from preview import PdfPreviews, PreviewError
 
-APP_VERSION = "0.4.2"
+APP_VERSION = "0.5.0"
 ROOT = Path(__file__).resolve().parent
 DEFAULT_DATA = ROOT / "dados_survival"
 STATIC_TYPES = {
@@ -65,11 +65,16 @@ STATIC_TYPES = {
     "app.js": "application/javascript; charset=utf-8",
     "network.js": "application/javascript; charset=utf-8",
     "accounts.js": "application/javascript; charset=utf-8",
+    "settings.js": "application/javascript; charset=utf-8",
+    "settings.css": "text/css; charset=utf-8",
     "vendor/qrcode.js": "application/javascript; charset=utf-8",
     "images/network-hero.webp": "image/webp",
 }
 PBKDF2_ROUNDS = 350_000
 SESSION_SECONDS = 8 * 3600
+PORTAL_DEFAULTS = {"name": "Survival Server", "page_size": 50, "previews": True}
+OPTIONAL_SERVICE_PORTS = {8443, 8444, 8445, 8447, 8448, 8449, 8450, 8451, 8452, 8453, 8454, 9090}
+SESSION_COOKIE_CLEAR = "survival_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"
 MAX_JSON = 16 * 1024
 MAX_BACKUP_BYTES = 200 * 1024**3
 FILE_COLUMNS = ("id", "filename", "mime", "size", "sha256", "category", "description", "created_at")
@@ -100,6 +105,10 @@ CREATE TABLE IF NOT EXISTS audit (
   username TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_audit_date ON audit(ts);
+CREATE TABLE IF NOT EXISTS portal_settings (
+  singleton INTEGER PRIMARY KEY CHECK(singleton=1), revision INTEGER NOT NULL,
+  payload TEXT NOT NULL
+);
 """
 
 
@@ -155,6 +164,61 @@ def diagnostics(data):
 
 def utc_ts():
     return int(time.time())
+
+
+def portal_settings(con, upload_ceiling):
+    defaults = {
+        **PORTAL_DEFAULTS,
+        "hidden_service_ports": [],
+        "service_ports": {},
+        "session_hours": SESSION_SECONDS // 3600,
+        "upload_limit_mb": upload_ceiling,
+    }
+    row = con.execute("SELECT revision,payload FROM portal_settings WHERE singleton=1").fetchone()
+    if row is None:
+        return defaults, 0
+    saved = json.loads(row["payload"])
+    # An operator can lower the startup ceiling after a setting has been saved.
+    saved["upload_limit_mb"] = min(saved["upload_limit_mb"], upload_ceiling)
+    return defaults | saved, row["revision"]
+
+
+def validate_portal_settings(obj, upload_ceiling):
+    fields = set(PORTAL_DEFAULTS) | {"hidden_service_ports", "service_ports", "session_hours", "upload_limit_mb"}
+    if not isinstance(obj, dict) or set(obj) != fields:
+        raise ValueError("Envie todos os campos de configuração reconhecidos")
+    name = obj["name"]
+    if not isinstance(name, str) or not 1 <= len(name.strip()) <= 64 or not name.isprintable():
+        raise ValueError("O nome deve ter de 1 a 64 caracteres visíveis")
+    page_size = obj["page_size"]
+    if type(page_size) is not int or page_size not in (20, 50, 100):
+        raise ValueError("Escolha 20, 50 ou 100 arquivos por página")
+    if type(obj["previews"]) is not bool:
+        raise ValueError("Selecione se as prévias devem aparecer no portal")
+    hidden = obj["hidden_service_ports"]
+    if not isinstance(hidden, list) or len(hidden) > len(OPTIONAL_SERVICE_PORTS) or any(
+        type(port) is not int or port not in OPTIONAL_SERVICE_PORTS for port in hidden
+    ) or len(set(hidden)) != len(hidden):
+        raise ValueError("Selecione serviços reconhecidos para ocultar")
+    overrides = obj["service_ports"]
+    if not isinstance(overrides, dict) or any(
+        key not in {str(port) for port in OPTIONAL_SERVICE_PORTS}
+        or type(value) is not int or not 1 <= value <= 65535 or value == 8446
+        for key, value in overrides.items()
+    ):
+        raise ValueError("Use portas entre 1 e 65535 para os serviços. A porta 8446 é reservada ao portal")
+    for key, label, maximum in (
+        ("session_hours", "A duração da sessão, em horas,", 24),
+        ("upload_limit_mb", "O limite de envio, em MiB,", upload_ceiling),
+    ):
+        if type(obj[key]) is not int or not 1 <= obj[key] <= maximum:
+            raise ValueError(f"{label} deve ser um inteiro de 1 a {maximum}")
+    return {
+        **obj,
+        "name": name.strip(),
+        "hidden_service_ports": sorted(hidden),
+        "service_ports": {key: value for key, value in overrides.items() if str(value) != key},
+    }
 
 
 def data_paths(data: Path):
@@ -673,6 +737,7 @@ class SurvivalHTTPServer(ThreadingHTTPServer):
                 raise ValueError("Raízes externas ausentes; reindexe com a configuração correta")
             self.upload_limit = int(upload_limit_mb) * 1024 * 1024
             self.login_limiter = LoginLimiter()
+            self.password_limiter = LoginLimiter()
             self.pdf_previews = PdfPreviews()
             super().__init__(address, SurvivalHandler)
             self._storage = startup.pop_all()
@@ -841,7 +906,19 @@ class SurvivalHandler(BaseHTTPRequestHandler):
             with contextlib.closing(connect(self.server.data_dir)) as con:
                 con.execute("DELETE FROM sessions WHERE digest=?", (session["digest"],))
                 con.commit()
-            return self._json(200, {"ok": True}, {"Set-Cookie": "survival_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"})
+            return self._json(200, {"ok": True}, {"Set-Cookie": SESSION_COOKIE_CLEAR})
+        if method == "PUT" and path == "/api/me/password":
+            return self._change_own_password()
+        if path == "/api/settings" and method in ("GET", "PUT"):
+            return self._settings(method)
+        if method == "GET" and path == "/api/portal-settings":
+            self._session()
+            with contextlib.closing(connect(self.server.data_dir)) as con:
+                settings, _ = portal_settings(con, self.server.upload_limit // 1024**2)
+            return self._json(200, {
+                key: settings[key]
+                for key in (*PORTAL_DEFAULTS, "hidden_service_ports", "service_ports")
+            })
         if path == "/api/users":
             if method == "GET":
                 self._session(admin=True)
@@ -892,7 +969,8 @@ class SurvivalHandler(BaseHTTPRequestHandler):
             except (OSError, ValueError, KeyError, TypeError):
                 return self._json(503, {"error": "Coleta indisponível"})
             return self._json(200, data)
-        if path == "/api/ruby4-family" and method in ("GET", "POST"):
+        pin_download = method == "GET" and path == "/api/ruby4-family/pin/download"
+        if pin_download or (path == "/api/ruby4-family" and method in ("GET", "POST")):
             from ruby_family import apply
 
             with contextlib.closing(connect(self.server.data_dir)) as accounts:
@@ -912,6 +990,10 @@ class SurvivalHandler(BaseHTTPRequestHandler):
                 return self._json(403, {"error": "Ação administrativa"})
             except (ValueError, TypeError, KeyError, OverflowError):
                 return self._json(400, {"error": "Dados inválidos ou limite atingido"})
+            if pin_download:
+                if result["pin"] is None:
+                    raise ApiError(404, "Nenhuma cópia privada de favoritos")
+                return self._json(200, result["pin"], {"Content-Disposition": 'attachment; filename="favoritos-survival.json"'})
             return self._json(200, result)
         # RUBY4-ROUTES-END
         if method == "GET" and path == "/api/ruby-status":
@@ -947,8 +1029,16 @@ class SurvivalHandler(BaseHTTPRequestHandler):
         if method == "GET" and path == "/api/audit":
             self._session(admin=True)
             return self._json(200, {"events":audit_recent(self.server.data_dir)})
-        if method == "GET" and path == "/api/manifest":
-            return self._json(200, {"format":"survival-server-manifest-v1", "created_utc":dt.datetime.now(dt.timezone.utc).isoformat(), "files":list_files(self.server.data_dir, limit=None)})
+        if method == "GET" and path in ("/api/manifest", "/api/manifest/download"):
+            created = dt.datetime.now(dt.timezone.utc)
+            headers = None
+            if path.endswith("/download"):
+                headers = {"Content-Disposition": f'attachment; filename="survival_manifesto_{created.date()}.json"'}
+            return self._json(200, {
+                "format": "survival-server-manifest-v1",
+                "created_utc": created.isoformat(),
+                "files": list_files(self.server.data_dir, limit=None),
+            }, headers)
         if method == "GET" and path == "/api/files":
             q = params.get("q", [""])[0]
             category = params.get("category", [""])[0]
@@ -957,7 +1047,12 @@ class SurvivalHandler(BaseHTTPRequestHandler):
             if "page" in params or "page_size" in params:
                 try:
                     page = int(params.get("page", ["1"])[0])
-                    page_size = int(params.get("page_size", ["50"])[0])
+                    if "page_size" in params:
+                        page_size = int(params["page_size"][0])
+                    else:
+                        with contextlib.closing(connect(self.server.data_dir)) as con:
+                            settings, _ = portal_settings(con, self.server.upload_limit // 1024**2)
+                        page_size = settings["page_size"]
                     if not (1 <= page <= 2**31 - 1 and 1 <= page_size <= 500):
                         raise ValueError
                 except ValueError:
@@ -1016,11 +1111,13 @@ class SurvivalHandler(BaseHTTPRequestHandler):
                 raise ApiError(401, "Usuario ou senha incorretos")
             now = utc_ts()
             con.execute("DELETE FROM sessions WHERE expires_at<=?", (now,))
+            settings, _ = portal_settings(con, self.server.upload_limit // 1024**2)
+            duration = settings["session_hours"] * 3600
             # A password change or account deletion may have committed during verification.
             inserted = con.execute(
                 "INSERT INTO sessions(digest,username,csrf,expires_at) "
                 "SELECT ?,username,?,? FROM users WHERE username=? AND salt=? AND password_hash=?",
-                (hashlib.sha256(token.encode()).hexdigest(), csrf, now + SESSION_SECONDS,
+                (hashlib.sha256(token.encode()).hexdigest(), csrf, now + duration,
                  user["username"], user["salt"], user["password_hash"]),
             )
             if not inserted.rowcount:
@@ -1028,8 +1125,87 @@ class SurvivalHandler(BaseHTTPRequestHandler):
                 raise ApiError(401, "Usuario ou senha incorretos")
             record_audit(con, user["username"], "login", "successful")
         self.server.login_limiter.clear(ip)
-        cookie = f"survival_session={token}; HttpOnly; SameSite=Strict; Path=/; Max-Age={SESSION_SECONDS}"
+        cookie = f"survival_session={token}; HttpOnly; SameSite=Strict; Path=/; Max-Age={duration}"
         return self._json(200, {"username": user["username"], "role": user["role"]}, {"Set-Cookie": cookie})
+
+    def _settings(self, method):
+        mutating = method == "PUT"
+        self._session(admin=True, csrf=mutating)
+        upload_ceiling = self.server.upload_limit // 1024**2
+        if mutating:
+            body = self._body_json()
+            expected = body.get("revision")
+            if set(body) != {"settings", "revision"} or type(expected) is not int or expected < 0:
+                raise ApiError(400, "Informe a revisão atual das configurações")
+            try:
+                proposed = validate_portal_settings(body["settings"], upload_ceiling)
+            except ValueError as exc:
+                raise ApiError(400, str(exc)) from exc
+        with contextlib.closing(connect(self.server.data_dir)) as con, con:
+            if mutating:
+                con.execute("BEGIN IMMEDIATE")
+                actor = self._session(admin=True, csrf=True, connection=con)
+            settings, revision = portal_settings(con, upload_ceiling)
+            if mutating:
+                if expected != revision:
+                    raise ApiError(409, "As configurações foram atualizadas. Recarregue antes de editar")
+                changed = [key for key in settings if settings[key] != proposed[key]]
+                if changed:
+                    revision += 1
+                    settings = proposed
+                    con.execute(
+                        "INSERT INTO portal_settings VALUES (1,?,?) "
+                        "ON CONFLICT(singleton) DO UPDATE SET revision=excluded.revision,payload=excluded.payload",
+                        (revision, json.dumps(settings, ensure_ascii=False)),
+                    )
+                    record_audit(con, actor["username"], "settings_update", ", ".join(changed))
+        proxy_origin = self._proxy_origin()
+        host, port = self.server.server_address
+        return self._json(200, {
+            "settings": settings,
+            "revision": revision,
+            "limits": {"upload_limit_mb": upload_ceiling},
+            "deployment": {
+                "data_directory": str(self.server.data_dir),
+                "external_roots": [{"path": str(path), "category": category} for path, category in self.server.roots.values()],
+                "lan_enabled": bool(proxy_origin) or not ipaddress.ip_address(host).is_loopback,
+                "scheme": "https" if proxy_origin else "http",
+                "port": (urllib.parse.urlsplit(proxy_origin).port or 443) if proxy_origin else port,
+            },
+        })
+
+    def _change_own_password(self):
+        actor = self._session(csrf=True)
+        username = actor["username"]
+        limiter = self.server.password_limiter
+        if limiter.is_blocked(username):
+            raise ApiError(429, "Muitas tentativas. Aguarde cinco minutos")
+        body = self._body_json()
+        try:
+            validate_password(body.get("new_password"))
+        except ValueError as exc:
+            raise ApiError(400, str(exc)) from exc
+        with contextlib.closing(connect(self.server.data_dir)) as con, con:
+            user = verified_user(con, username, body.get("current_password"))
+            if not user:
+                limiter.fail(username)
+                raise ApiError(403, "A senha atual está incorreta")
+            try:
+                salt, digest = new_password_digest(body["new_password"])
+            except ValueError as exc:
+                raise ApiError(400, str(exc)) from exc
+            con.execute("BEGIN IMMEDIATE")
+            self._session(csrf=True, connection=con)
+            updated = con.execute(
+                "UPDATE users SET salt=?,password_hash=? WHERE username=? AND salt=? AND password_hash=?",
+                (salt, digest, username, user["salt"], user["password_hash"]),
+            )
+            if not updated.rowcount:
+                raise ApiError(409, "As credenciais mudaram. Entre novamente")
+            con.execute("DELETE FROM sessions WHERE username=?", (username,))
+            record_audit(con, username, "user_password", username)
+        limiter.clear(username)
+        return self._json(200, {"ok": True}, {"Set-Cookie": SESSION_COOKIE_CLEAR})
 
     def _manage_user(self, method, username=None):
         self._session(admin=True, csrf=True)
@@ -1076,7 +1252,7 @@ class SurvivalHandler(BaseHTTPRequestHandler):
             return self._json(201, {"ok": True})
         if method == "PUT":
             reauthenticate = username == actor
-            headers = {"Set-Cookie": "survival_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"} if reauthenticate else None
+            headers = {"Set-Cookie": SESSION_COOKIE_CLEAR} if reauthenticate else None
             return self._json(200, {"ok": True, "reauthenticate": reauthenticate}, headers)
         return self._json(200, {"ok": True})
 
@@ -1090,11 +1266,15 @@ class SurvivalHandler(BaseHTTPRequestHandler):
             raise ApiError(400, "Tamanho invalido")
         if size <= 0:
             raise ApiError(400, "Arquivo vazio ou Content-Length ausente")
-        if size > self.server.upload_limit:
-            raise ApiError(413, f"Limite do upload: {self.server.upload_limit // 1024**2} MB. Para ZIM grande, use o comando import-file")
+        with contextlib.closing(connect(self.server.data_dir)) as con:
+            settings, _ = portal_settings(con, self.server.upload_limit // 1024**2)
+        limit_mb = settings["upload_limit_mb"]
+        limit = limit_mb * 1024**2
+        if size > limit:
+            raise ApiError(413, f"Limite do upload: {limit_mb} MiB. Para ZIM grande, use o comando import-file")
         try:
             file_id = add_stream(self.server.data_dir, filename, self.rfile, size, category, description,
-                                 self.server.upload_limit, username=username)
+                                 limit, username=username)
         except (ValueError, OSError) as exc:
             raise ApiError(400, str(exc))
         return self._json(201, {"ok": True, "id": file_id})

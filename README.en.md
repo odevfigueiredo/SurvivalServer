@@ -1,8 +1,10 @@
+<p align="center"><img src="static/ruby-icons/home.webp" width="120" alt="Original Survival Server icon"></p>
+
 # Survival Server
 
-[Português](README.md) · [Production recovery](docs/PRODUCTION_RECOVERY.md)
+[Download v0.5.0](https://github.com/odevfigueiredo/SurvivalServer/releases/tag/v0.5.0) · [Português](README.md) · [Production recovery](docs/PRODUCTION_RECOVERY.md)
 
-Survival Server puts a digital library, a family workspace and local infrastructure tools on your own network. The Core serves managed files, search, accounts, authenticated previews, HTTP Range and ZIP backups. The recovered deployment reports **0.4.2**. Ruby Global provides the dashboard and ZIM catalog. Ruby 4.0 adds operational snapshots, household messages and checklists, inventory and Restic status.
+Survival Server puts a digital library, a family workspace and local infrastructure tools on your own network. Core **0.5.0** serves managed files, search, accounts, authenticated previews, HTTP Range, ZIP backups and shared portal settings. Ruby Global provides the dashboard and ZIM catalog. Ruby 4.0 adds operational snapshots, household messages and checklists, inventory and Restic status.
 
 ![Recovered dashboard](screenshots/desktop/02-dashboard.png)
 
@@ -16,6 +18,16 @@ python server.py run
 ```
 
 Open `http://127.0.0.1:8765` on the host. Use `run --lan` for a trusted LAN, or configure the Nginx HTTPS proxy. Referenced external roots and the Poppler PDF renderer require Linux. The NAS stack is optional.
+
+## Settings and Android
+
+Select the gear at the top of the portal to change the starting page, library view and your password. Administrators can also set the server name, page size, previews, session duration, upload limit and NAS shortcuts. See the [settings and Android installation instructions](README.md#android).
+
+The Android app connects to the running server on your Wi-Fi or hotspot and uses your existing account. Use the address and port shown in the portal under **Acesso na rede**. HTTPS requires a certificate trusted by the device.
+
+[![Portal settings](screenshots/desktop/13-configuracoes.png)](screenshots/desktop/13-configuracoes.png)
+
+[Android app screenshots](README.md#aplicativo-android)
 
 ## Deploy and operate
 

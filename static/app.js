@@ -12,7 +12,12 @@ const cats = [
 ];
 let session = null;
 let currentStats = { files:0, bytes:0, categories:{} };
-const FILES_PAGE_SIZE = 50;
+const DEFAULT_PORTAL_SETTINGS = Object.freeze({
+  name: 'Survival Server', page_size: 50, previews: true,
+  hidden_service_ports: [], service_ports: {},
+});
+let portalSettings = DEFAULT_PORTAL_SETTINGS;
+const PERSONAL_START_PAGES = ['home', 'services', 'library', 'emergency', 'guide', 'settings'];
 let filePage = 1;
 let fileRequest = null;
 let searchTimer = null;
@@ -43,21 +48,71 @@ const nasServices = [
   ['Kiwix','Enciclopédias sem internet','◈',8450,false,true],
   ['Syncthing','Sincronização de dispositivos','↻',8451,true,true],
 ];
+
+function serviceIsVisible(port) {
+  return !portalSettings.hidden_service_ports.includes(port);
+}
+
+function servicePort(port) {
+  return portalSettings.service_ports[port] ?? port;
+}
+
+function serviceUrl(port, protocol = 'https:') {
+  const url = new URL(location.origin);
+  url.protocol = protocol;
+  url.port = String(servicePort(port));
+  return url.href;
+}
+
+function applyPortalSettings(settings) {
+  portalSettings = {
+    name: typeof settings.name === 'string' && settings.name ? settings.name : DEFAULT_PORTAL_SETTINGS.name,
+    page_size: [20, 50, 100].includes(settings.page_size) ? settings.page_size : DEFAULT_PORTAL_SETTINGS.page_size,
+    previews: settings.previews !== false,
+    hidden_service_ports: Array.isArray(settings.hidden_service_ports) ? settings.hidden_service_ports : [],
+    service_ports: settings.service_ports ?? {},
+  };
+  document.title = `${portalSettings.name} — Biblioteca Offline`;
+  $('.brand-copy strong').textContent = portalSettings.name;
+  const rubyTitle = $('#ruby .r-brandtext h1');
+  if (rubyTitle) rubyTitle.textContent = portalSettings.name;
+  filePage = 1;
+  drawServices();
+  if (!portalSettings.previews) clearPreviews();
+  document.dispatchEvent(new Event('survival:portal-settings'));
+}
+
+function preferenceKey(username) {
+  return `survival-preferences-v1:${username}`;
+}
+
+function readPreferences(username) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(preferenceKey(username)) || '{}');
+    return {
+      startPage: PERSONAL_START_PAGES.includes(saved.startPage) ? saved.startPage : 'home',
+      libraryView: saved.libraryView === 'list' ? 'list' : 'grid',
+    };
+  } catch {
+    return {startPage: 'home', libraryView: 'grid'};
+  }
+}
+
 function drawServices(){
   for(const id of ['homeServices','allServices']){
     const grid=document.getElementById(id);grid.replaceChildren();
     for(const [name,desc,glyph,port,admin,installed] of nasServices){
       if(admin && session?.role!=='admin') continue;
+      if(!serviceIsVisible(port)) continue;
       if(id==='homeServices' && !installed) continue;
       const card=text('article','nas-service-card','');
+      card.dataset.servicePort = String(port);
       const head=text('div','nas-service-top','');
       head.append(text('span','nas-service-icon',glyph),text('small',installed?'nas-service-state installed':'nas-service-state',installed?'Instalado':'Planejado'));
       card.append(head,text('h3','',name),text('p','',desc));
       if(installed && port===8446){card.append(btn('Abrir biblioteca →',()=>showPage('library'),'file-action'));}
       else if(installed){
-        const url=new URL(window.location.href);
-        url.protocol='https:';url.port=String(port);url.pathname='/';url.search='';url.hash='';
-        const link=text('a','file-action','Abrir serviço ↗');link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';card.append(link);
+        const link=text('a','file-action','Abrir serviço ↗');link.href=serviceUrl(port);link.target='_blank';link.rel='noopener noreferrer';card.append(link);
       } else card.append(text('small','nas-service-planned',`Porta prevista: ${port}`));
       grid.append(card);
     }
@@ -69,7 +124,7 @@ function clearPreviews(){
   previewUrls=[];
 }
 function watchPreviews(){
-  if(!session || !gridView || !$('#page-library').classList.contains('active'))return;
+  if(!session || !portalSettings.previews || !gridView || !$('#page-library').classList.contains('active'))return;
   const pending=$all('.nas-preview[data-preview-url]:not([data-preview-done])');
   for(const el of pending) {
     if(previewObserver) previewObserver.observe(el);
@@ -133,7 +188,7 @@ async function api(path, options={}){
   }
   return response.json();
 }
-function showAuth(){
+function showAuth(notice = ''){
   clearTimeout(searchTimer);
   fileRequest?.abort();
   uploadController?.abort();
@@ -144,24 +199,43 @@ function showAuth(){
   if (!$('#uploadModal').hidden) closeUploadModal();
   $('#loginScreen').hidden=false;
   $('#loginPassword').value='';
+  $('#loginNotice').textContent = notice;
+  $('#loginNotice').hidden = !notice;
 }
 async function showApp(){
+  const openingSession = session;
+  if (!openingSession) {
+    showAuth();
+    return;
+  }
+  const preferences = readPreferences(openingSession.username);
+  let settings = DEFAULT_PORTAL_SETTINGS;
+  try{
+    settings = await api('/api/portal-settings', {signal: AbortSignal.timeout(5000)});
+  }catch{
+    // Fall back to the built-in portal defaults if settings cannot be read.
+  }
+  if (session !== openingSession) return;
+  $('#searchInput').value = '';
+  $('#categoryFilter').value = 'Todas';
   $('#loginScreen').hidden=true; $('#shell').hidden=false;
   $('#username').textContent=session.username; $('#userrole').textContent=session.role==='admin'?'Administrador':'Somente leitura';
   $('#avatar').textContent=session.username.slice(0,1).toUpperCase();
   $all('.admin-only').forEach(el=>el.hidden=session.role!=='admin');
-  drawServices();
-  await refresh();
-  if (session) showPage('home', false);
+  applyPortalSettings(settings);
+  switchView(preferences.libraryView === 'grid');
+  const openingPage = location.hash === '#settings' ? 'settings' : preferences.startPage;
+  showPage(openingPage, false);
+  await refresh(openingPage !== 'library');
 }
-async function refresh(){
+async function refresh(loadLibrary = true){
   const refreshSession = session;
   try{
     const stats = await api('/api/stats');
     if (session !== refreshSession) return;
     currentStats = stats;
     drawDashboard();
-    await loadFiles();
+    if (loadLibrary) await loadFiles();
   }
   catch(err){ toast(err.message); }
 }
@@ -198,7 +272,12 @@ function showPage(page, moveFocus = true){
     if (active) el.setAttribute('aria-current', 'page');
     else el.removeAttribute('aria-current');
   });
-  $('#breadcrumb').textContent={home:'INÍCIO',services:'SERVIÇOS DO NAS',library:'BIBLIOTECA',emergency:'PLANO FAMILIAR',health:'INTEGRIDADE',guide:'ACESSO NA REDE',accounts:'CONTAS'}[page]||page;
+  $('#breadcrumb').textContent={home:'INÍCIO',services:'SERVIÇOS DO NAS',library:'BIBLIOTECA',emergency:'PLANO FAMILIAR',health:'INTEGRIDADE',guide:'ACESSO NA REDE',accounts:'CONTAS',settings:'CONFIGURAÇÕES'}[page]||page;
+  if (page === 'settings') $('#settingsButton').setAttribute('aria-current', 'page');
+  else $('#settingsButton').removeAttribute('aria-current');
+  if (page !== 'settings' && location.hash === '#settings') {
+    history.replaceState(null, '', location.pathname + location.search);
+  }
   toggleMenu(false);
   if(page==='library') loadFiles();
   else {previewObserver?.disconnect();previewQueue=[];}
@@ -206,6 +285,8 @@ function showPage(page, moveFocus = true){
   if(page==='health' && session?.role==='admin') loadDiagnostics();
   if(page==='guide') document.dispatchEvent(new CustomEvent('survival:network-open'));
   if(page==='accounts') document.dispatchEvent(new CustomEvent('survival:accounts-open'));
+  if(page==='settings') document.dispatchEvent(new Event('survival:settings-open'));
+  document.dispatchEvent(new CustomEvent('survival:page', {detail: page}));
   if (moveFocus) {
     const heading = target.querySelector('h1');
     heading.tabIndex = -1;
@@ -243,7 +324,7 @@ async function loadFiles(page = filePage) {
     q: $('#searchInput').value.trim(),
     category: $('#categoryFilter').value,
     page,
-    page_size: FILES_PAGE_SIZE,
+    page_size: portalSettings.page_size,
   });
   try {
     const data = await api(`/api/files?${params}`, {signal: controller.signal});
@@ -523,13 +604,11 @@ async function verifyAll(){
   }catch(err){$('#verificationOutput').textContent='Erro: '+err.message;}
   finally{$('#verifyFiles').disabled=false;}
 }
-async function exportManifest(){
-  try{
-    const data=await api('/api/manifest');
-    const file=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
-    const url=URL.createObjectURL(file);const a=document.createElement('a');a.href=url;a.download='survival_manifesto_'+new Date().toISOString().slice(0,10)+'.json';a.click();
-    setTimeout(()=>URL.revokeObjectURL(url),2000);
-  }catch(err){toast(err.message);}
+function exportManifest(){
+  const link = document.createElement('a');
+  link.href = '/api/manifest/download';
+  link.download = '';
+  link.click();
 }
 
 async function init(){
@@ -539,6 +618,9 @@ async function init(){
   });
   $all('[data-page]').forEach(el=>el.addEventListener('click',()=>showPage(el.dataset.page)));
   $all('[data-go]').forEach(el=>el.addEventListener('click',()=>showPage(el.dataset.go)));
+  window.addEventListener('hashchange', () => {
+    if (session && location.hash === '#settings') showPage('settings');
+  });
   $('#loginForm').addEventListener('submit',login);
   $('#logout').addEventListener('click',async()=>{try{await api('/api/logout',{method:'POST'});}catch{}session=null;showAuth();});
   $('#searchInput').addEventListener('input', () => {

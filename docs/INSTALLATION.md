@@ -9,3 +9,5 @@ python server.py --help
 ```
 
 O administrador cria as contas de leitura em **Contas**. Para acessar da LAN, use `run --lan` e siga [Networking](NETWORKING.md). Prévia PDF precisa de `pdftoppm`, `prlimit` e `/proc`. Arquivos externos por referência exigem Linux. Cada recurso NAS opcional tem [dependências próprias](SERVICES.md).
+
+Use [Configurações](CONFIGURACOES.md) para ajustar o portal e siga o [guia do Android](ANDROID.md) para usar o APK na rede local.

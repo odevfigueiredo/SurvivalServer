@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Survival Server</string>
+    <string name="reconnect">Reconectar ao abrir o app</string>
+    <style name="Theme.Survival" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowBackground">#101117</item>
+        <item name="android:colorAccent">#FF8299</item>
+        <item name="android:statusBarColor">#101117</item>
+        <item name="android:navigationBarColor">#101117</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>

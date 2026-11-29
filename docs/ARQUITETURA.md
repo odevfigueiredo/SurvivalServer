@@ -53,6 +53,10 @@ O backup nativo mantém usuários, plano e arquivos gerenciados. A cópia tempor
 | GET | `/api/health` | Pública (estado resumido) |
 | POST | `/api/login` | Pública (credenciais) |
 | GET | `/api/me` | Identificação da sessão |
+| PUT | `/api/me/password` | Autenticado + CSRF, troca a própria senha e encerra as sessões da conta |
+| GET | `/api/portal-settings` | Autenticado, parâmetros de apresentação do portal |
+| GET | `/api/settings` | Admin, parâmetros do portal e estado da implantação |
+| PUT | `/api/settings` | Admin + CSRF, valida o conjunto de parâmetros e a revisão enviada |
 | POST | `/api/logout` | Autenticado + CSRF |
 | GET | `/api/access` | Autenticado |
 | GET | `/api/users` | Admin |
@@ -61,6 +65,8 @@ O backup nativo mantém usuários, plano e arquivos gerenciados. A cópia tempor
 | DELETE | `/api/users/:username` | Admin + CSRF |
 | GET | `/api/files` | Autenticado |
 | GET | `/api/manifest` | Autenticado |
+| GET | `/api/manifest/download` | Autenticado, manifesto como anexo JSON |
+| GET | `/api/ruby4-family/pin/download` | Autenticado, exporta a cópia de favoritos da conta |
 | GET | `/api/stats` | Autenticado |
 | GET | `/api/emergency` | Autenticado |
 | PUT | `/api/emergency/:key` | Admin + CSRF |
@@ -107,6 +113,6 @@ A grade solicita prévias sob demanda. Para imagens PNG, JPEG, WebP e GIF de at�
 
 ## Portal Ruby
 
-As rotas `GET /api/ruby-status` e `GET /api/ruby4-ops` conferem a sessão administrativa e a validade temporal dos snapshots de coleta. `GET /api/ruby-zim` expõe a parte do catálogo a leitores e administradores. A API de saúde continua informando 0.4.2. `GET /api/ruby4-family` exige autenticação e `POST /api/ruby4-family` também valida CSRF.
+As rotas `GET /api/ruby-status` e `GET /api/ruby4-ops` conferem a sessão administrativa e a validade temporal dos snapshots de coleta. `GET /api/ruby-zim` expõe a parte do catálogo a leitores e administradores. A API de saúde informa a versão do Core em execução. `GET /api/ruby4-family` exige autenticação e `POST /api/ruby4-family` também valida CSRF.
 
 A central armazena mensagens, checklist, suprimentos e JSON de favoritos em `ruby-family.sqlite3`. O plano anterior permanece em `server.sqlite3`. A cópia de favoritos é endereçada pela conta e sua geração de criação/exclusão. Os scripts de coleta, verificação, Restic e cartografia operam do lado do host e alimentam o painel por arquivos JSON privados da instalação. Consulte o [guia Ruby](../deployment/ruby/README.md) para implantação, rollback e escopo do backup.
