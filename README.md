@@ -10,6 +10,8 @@
 
 ![Dashboard recuperado do Raspberry Pi](screenshots/desktop/02-dashboard.png)
 
+[![Testes - Survival Server](https://github.com/odevfigueiredo/SurvivalServer/actions/workflows/python-ci-survivalserver.yml/badge.svg?branch=main)](https://github.com/odevfigueiredo/SurvivalServer/actions/workflows/python-ci-survivalserver.yml)
+
 ## Índice
 
 - [O que está disponível](#o-que-está-disponível)
