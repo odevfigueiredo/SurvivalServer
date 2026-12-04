@@ -34,7 +34,7 @@ jobs:
         run: python --version
 
       - name: Verificar sintaxe
-        run: python -m compileall -q server.py tests
+        run: python -m compileall -q server.py external_library.py preview.py ruby-collector.py ruby_family.py tests
 
       - name: Executar testes automatizados
         run: python -m unittest discover -s tests -p 'test_*.py' -v
