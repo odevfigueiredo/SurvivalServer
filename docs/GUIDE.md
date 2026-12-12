@@ -1,0 +1,36 @@
+# Survival Server · Technical guide
+
+[← Overview](../README.en.md) · [Português](GUIA.md)
+
+## Start locally
+
+Python 3.10+ is sufficient for the managed library on Linux and Windows.
+
+```bash
+python server.py init
+python server.py run
+```
+
+Open `http://127.0.0.1:8765` on the host. Use `run --lan` for a trusted LAN, or configure the Nginx HTTPS proxy. Referenced external roots and the Poppler PDF renderer require Linux. The NAS stack is optional.
+
+## Settings and Android
+
+Select the gear at the top of the portal to change the starting page, library view and your password. Administrators can also set the server name, page size, previews, session duration, upload limit and NAS shortcuts. See the [settings and Android installation instructions](GUIA.md#android).
+
+The Android app connects to the running server on your Wi-Fi or hotspot and uses your existing account. Use the address and port shown in the portal under **Acesso na rede**. HTTPS requires a certificate trusted by the device.
+
+[![Portal settings](../screenshots/desktop/13-configuracoes.png)](../screenshots/desktop/13-configuracoes.png)
+
+[Android app screenshots](GUIA.md#aplicativo-android)
+
+## Deploy and operate
+
+| Guide | Coverage |
+| --- | --- |
+| [Installation](INSTALLATION.md) | Windows, Linux and first use |
+| [NAS deployment](NAS_DEPLOYMENT.md) | Raspberry Pi, disk, systemd, Nginx, supplementary services and staging |
+| [Services](SERVICES.md) | Local media, Kiwix, Docker, ntfy, Samba and licensing |
+| [Recovery and backup](BACKUP_RESTORE.md) | Managed ZIP, encrypted Restic and independent copies |
+| [Offline operation](OFFLINE_OPERATION.md) | Local networks, downloaded content and dependencies |
+
+Commands for development and screenshot regeneration are in [CONTRIBUTING.md](../CONTRIBUTING.md). The screenshots show the recovered portal with demonstration data and masked addresses. A general license is not declared in the repository. Third-party components retain their licenses.

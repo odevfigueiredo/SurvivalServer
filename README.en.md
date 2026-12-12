@@ -1,42 +1,32 @@
-<p align="center"><img src="static/ruby-icons/home.webp" width="120" alt="Original Survival Server icon"></p>
+<p align="center">
+  <img src="static/ruby-icons/home.webp" width="76" alt="" />
+</p>
 
-# Survival Server
+<h1 align="center">Survival Server</h1>
 
-[Download v0.5.0](https://github.com/odevfigueiredo/SurvivalServer/releases/tag/v0.5.0) · [Português](README.md) · [Production recovery](docs/PRODUCTION_RECOVERY.md)
+<p align="center">Bring files, encyclopedias and household services together on your local network.</p>
 
-Survival Server puts a digital library, a family workspace and local infrastructure tools on your own network. Core **0.5.0** serves managed files, search, accounts, authenticated previews, HTTP Range, ZIP backups and shared portal settings. Ruby Global provides the dashboard and ZIM catalog. Ruby 4.0 adds operational snapshots, household messages and checklists, inventory and Restic status.
+<p align="center">
+  <a href="https://github.com/odevfigueiredo/SurvivalServer/releases/tag/v0.5.0">Release 0.5.0</a> ·
+  <a href="docs/GUIDE.md">Technical guide</a> ·
+  <a href="docs/INSTALLATION.md">Installation</a> ·
+  <a href="README.md">Português</a>
+</p>
 
-![Recovered dashboard](screenshots/desktop/02-dashboard.png)
+<p align="center">
+  <a href="https://github.com/odevfigueiredo/SurvivalServer/actions/workflows/python-ci-survivalserver.yml"><img src="https://github.com/odevfigueiredo/SurvivalServer/actions/workflows/python-ci-survivalserver.yml/badge.svg?branch=main" alt="Latest check result" /></a>
+</p>
 
-## Start locally
+## Components
 
-Python 3.10+ is sufficient for the managed library on Linux and Windows.
+- **Core** manages the library, search and user accounts on Linux and Windows.
+- **Ruby** brings the catalog, household messages and service status into one dashboard.
+- **Survival NAS** adds storage and optional services on Linux, including Raspberry Pi.
 
-```bash
-python server.py init
-python server.py run
-```
+> Use a trusted network. Keep independent backups off the primary drive.
 
-Open `http://127.0.0.1:8765` on the host. Use `run --lan` for a trusted LAN, or configure the Nginx HTTPS proxy. Referenced external roots and the Poppler PDF renderer require Linux. The NAS stack is optional.
+[Security](SECURITY.md) · [Recovery](docs/PRODUCTION_RECOVERY.md) · [Contributing](CONTRIBUTING.md)
 
-## Settings and Android
-
-Select the gear at the top of the portal to change the starting page, library view and your password. Administrators can also set the server name, page size, previews, session duration, upload limit and NAS shortcuts. See the [settings and Android installation instructions](README.md#android).
-
-The Android app connects to the running server on your Wi-Fi or hotspot and uses your existing account. Use the address and port shown in the portal under **Acesso na rede**. HTTPS requires a certificate trusted by the device.
-
-[![Portal settings](screenshots/desktop/13-configuracoes.png)](screenshots/desktop/13-configuracoes.png)
-
-[Android app screenshots](README.md#aplicativo-android)
-
-## Deploy and operate
-
-| Guide | Coverage |
-| --- | --- |
-| [Installation](docs/INSTALLATION.md) | Windows, Linux and first use |
-| [NAS deployment](docs/NAS_DEPLOYMENT.md) | Raspberry Pi, disk, systemd, Nginx, supplementary services and staging |
-| [Services](docs/SERVICES.md) | Local media, Kiwix, Docker, ntfy, Samba and licensing |
-| [Recovery and backup](docs/BACKUP_RESTORE.md) | Managed ZIP, encrypted Restic and independent copies |
-| [Offline operation](docs/OFFLINE_OPERATION.md) | Local networks, downloaded content and dependencies |
-
-Commands for development and screenshot regeneration are in [CONTRIBUTING.md](CONTRIBUTING.md). The screenshots show the recovered portal with demonstration data and masked addresses. A general license is not declared in the repository. Third-party components retain their licenses.
+<p align="center">
+  <a href="screenshots/desktop/02-dashboard.png"><img src="screenshots/desktop/02-dashboard.png" width="88%" alt="NAS dashboard on a Raspberry Pi" /></a>
+</p>
