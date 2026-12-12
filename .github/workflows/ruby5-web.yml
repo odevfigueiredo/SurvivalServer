@@ -1,0 +1,54 @@
+name: Ruby 5 - Portal e SDK
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - '**.py'
+      - 'static/**'
+      - 'sdk/**'
+      - '.github/workflows/ruby5-web.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verificar módulos web
+        run: |
+          for module in static/*.js; do
+            node --check "$module"
+          done
+      - name: Empacotar e validar o plugin offline
+        run: |
+          python sdk/plugin.py pack sdk/example "$RUNNER_TEMP/checklist.survivalplugin"
+          python sdk/plugin.py verify "$RUNNER_TEMP/checklist.survivalplugin"
+          cmp sdk/example/checklist.survivalplugin "$RUNNER_TEMP/checklist.survivalplugin"
+      - name: Instalar Playwright
+        run: |
+          python -m pip install playwright==1.66.0
+          python -m playwright install --with-deps chromium
+      - name: Validar o portal e o Hub sem dependências externas
+        run: |
+          python tests/check_visual_ruby5.py --screenshots "$RUNNER_TEMP/ruby5-screenshots"
+          python tests/check_visual_hub.py --channel chromium --screenshots "$RUNNER_TEMP/ruby5-screenshots"
+      - name: Guardar evidência visual
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ruby5-screenshots
+          path: ${{ runner.temp }}/ruby5-screenshots
+          if-no-files-found: ignore

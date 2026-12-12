@@ -6,9 +6,35 @@
 
 **Biblioteca, comunicação familiar e administração local com ou sem internet.** O Survival Server reúne arquivos essenciais, enciclopédias, mapas, mídia e canais de comunicação em uma rede sob seu controle. O Core funciona sozinho. O Survival NAS acrescenta a infraestrutura Linux e os serviços opcionais. Ruby organiza o portal e apresenta os dados recolhidos no NAS.
 
-[Abrir imagem do painel](screenshots/desktop/02-dashboard.png)
+## Ruby 5 Modular Edition
 
-![Dashboard recuperado do Raspberry Pi](screenshots/desktop/02-dashboard.png)
+Esta branch de desenvolvimento acrescenta uma central de aplicativos, descoberta local, Survival Hub de plugins, modos operacionais e backups. O download público acima corresponde ao Core 0.5.0 da versão publicada. Para testar a Ruby 5, execute o código desta branch em uma instância de laboratório.
+
+![Início da Ruby 5 em desktop com dados demonstrativos](screenshots/ruby5/inicio-1920.png)
+
+| Aplicativos | Survival Hub | Modos |
+| --- | --- | --- |
+| [![Grade de aplicativos](screenshots/ruby5/apps-1366.png)](screenshots/ruby5/apps-1366.png) | [![Hub de plugins](screenshots/ruby5/hub-desktop.png)](screenshots/ruby5/hub-desktop.png) | [![Prévia do modo Standby](screenshots/ruby5/previa-standby.png)](screenshots/ruby5/previa-standby.png) |
+
+| Início no celular | Aplicativos no celular | Revisão de plugin offline |
+| --- | --- | --- |
+| [![Início em 390 px](screenshots/ruby5/inicio-390.png)](screenshots/ruby5/inicio-390.png) | [![Aplicativos em 390 px](screenshots/ruby5/apps-390.png)](screenshots/ruby5/apps-390.png) | [![Revisão de pacote em 390 px](screenshots/ruby5/plugin-review.png)](screenshots/ruby5/plugin-review.png) |
+
+As capturas usam banco temporário e dados de demonstração. Endereços privados, credenciais e QR de produção ficam fora da galeria.
+
+[Auditoria, instalação e migração da Ruby 5](docs/RUBY5.md) · [Pesquisa e matriz](docs/RUBY5_PESQUISA.md) · [Testes e medições](docs/RUBY5_VALIDACAO.md) · [Descoberta](docs/DESCOBERTA.md) · [SDK de plugins](docs/PLUGIN_SDK.md) · [Backups](docs/BACKUP_RUBY5.md)
+
+### Ruby 5 no aplicativo Android
+
+Capturas do APK 1.0.1 no emulador Android 15 conectado ao portal de demonstração.
+
+<p>
+  <a href="screenshots/ruby5/android-inicio.png"><img width="18%" src="screenshots/ruby5/android-inicio.png" alt="Início no Android"></a>
+  <a href="screenshots/ruby5/android-apps.png"><img width="18%" src="screenshots/ruby5/android-apps.png" alt="Aplicativos no Android"></a>
+  <a href="screenshots/ruby5/android-hub.png"><img width="18%" src="screenshots/ruby5/android-hub.png" alt="Survival Hub no Android"></a>
+  <a href="screenshots/ruby5/android-modos.png"><img width="18%" src="screenshots/ruby5/android-modos.png" alt="Modos operacionais no Android"></a>
+  <a href="screenshots/ruby5/android-ajustes.png"><img width="18%" src="screenshots/ruby5/android-ajustes.png" alt="Ajustes no Android"></a>
+</p>
 
 ## Índice
 
@@ -26,6 +52,7 @@
 | Componente | Funções |
 | --- | --- |
 | Core 0.5.0 | Autenticação, usuários, busca, filtros, upload, download por intervalos, grade e lista, prévias de imagem e PDF, backups ZIP do acervo gerenciado e configurações compartilhadas |
+| Ruby 5 Modular | Grade personalizável, busca global, registro de atalhos, descoberta assistida, Hub declarativo, modos e central de backups |
 | Ruby Global 3.0 | Portal responsivo, filtros de serviços, favoritos locais, telemetria administrativa e catálogo ZIM com atalho para Kiwix |
 | Ruby 4.0 | Central operacional, SMART quando disponível, energia, inventário, estado de tarefas, backups Restic, mensagens, checklist, suprimentos e favoritos de mapas |
 | Survival NAS | Validação do disco, automações Linux, HTTPS, scripts de manutenção, integração ntfy e serviços opcionais de mídia, arquivos e sincronização |
@@ -76,7 +103,7 @@ Abra `http://127.0.0.1:8765` no próprio host. Para acessar de outro dispositivo
 1. Atualize o Survival Server no Raspberry Pi e confirme que o portal abre em outro aparelho na mesma rede.
 2. Instale o APK do Survival Server e conecte o Android ao Wi-Fi ou hotspot do Pi.
 3. No app, informe o endereço que aparece em **Acesso na rede**. Use também a porta exibida e mantenha o protocolo do endereço.
-4. Entre com a mesma conta que você usa no portal. Para alterar o endereço salvo, abra as opções de conexão do app. A engrenagem no portal abre as configurações da sua conta e, para administradores, as do servidor.
+4. Entre com a mesma conta que você usa no portal. Para alterar o endereço salvo, abra as opções de conexão do app. A engrenagem no portal e a aba **Ajustes** no celular abrem as configurações da sua conta e, para administradores, as do servidor.
 
 Prefira HTTPS com um certificado confiável pelo Android. Use HTTP somente na sua rede local confiável, pois as credenciais trafegam sem criptografia nesse modo. [Configurar HTTPS](docs/HTTPS.md) · [Guia do Android](docs/ANDROID.md) · [Código do app](android/).
 
@@ -97,6 +124,8 @@ A seção **Instalação ativa** mostra o estado de acesso, o armazenamento e as
 - **Sem internet.** Prepare mídias, ZIM, instaladores e imagens Docker antes de desconectar. [Operação offline](docs/OFFLINE_OPERATION.md) · [Solução de problemas](docs/TROUBLESHOOTING.md).
 
 ## Capturas
+
+As imagens a seguir registram a interface publicada na v0.5.0 e o painel Ruby clássico. A galeria Ruby 5 aparece no início deste documento.
 
 As capturas do portal foram geradas no Edge com dados fictícios e endereços e códigos QR ocultados.
 

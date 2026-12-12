@@ -1,5 +1,14 @@
 # Registro de alterações
 
+## Ruby 5 Modular Edition — Em desenvolvimento
+
+- Navegação por dock no celular, menu recolhível em desktop, busca por teclado, temas, grade e widgets.
+- Registro de atalhos com favoritos e permissões por conta. Inventário por fontes locais com distinção de portas e revisão humana.
+- Hub de plugins declarativos pela rede local ou GitHub com manifesto, compatibilidade, SHA-256, autorização e rollback.
+- Perfis com prévia, concorrência controlada e monitoramento com cache. Standby pausa o polling da nova home.
+- Central com backups consistentes do Core, Backup Guardian, comprovantes Restic e cópias cifradas do Arca.
+- SDK, workflows e galeria com dados demonstrativos. [Escopo, auditoria e migração](docs/RUBY5.md).
+
 ## 0.5.0 — Configurações e aplicativo Android
 
 - Engrenagem para ajustar as preferências do dispositivo e trocar a senha da própria conta.

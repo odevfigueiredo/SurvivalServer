@@ -17,7 +17,7 @@ const DEFAULT_PORTAL_SETTINGS = Object.freeze({
   hidden_service_ports: [], service_ports: {},
 });
 let portalSettings = DEFAULT_PORTAL_SETTINGS;
-const PERSONAL_START_PAGES = ['home', 'services', 'library', 'emergency', 'guide', 'settings'];
+const PERSONAL_START_PAGES = ['home', 'apps', 'plugins', 'modes', 'services', 'library', 'emergency', 'guide', 'settings'];
 let filePage = 1;
 let fileRequest = null;
 let searchTimer = null;
@@ -226,7 +226,7 @@ async function showApp(){
   switchView(preferences.libraryView === 'grid');
   const openingPage = location.hash === '#settings' ? 'settings' : preferences.startPage;
   showPage(openingPage, false);
-  await refresh(openingPage !== 'library');
+  await refresh(false);
 }
 async function refresh(loadLibrary = true){
   const refreshSession = session;
@@ -272,7 +272,7 @@ function showPage(page, moveFocus = true){
     if (active) el.setAttribute('aria-current', 'page');
     else el.removeAttribute('aria-current');
   });
-  $('#breadcrumb').textContent={home:'INÍCIO',services:'SERVIÇOS DO NAS',library:'BIBLIOTECA',emergency:'PLANO FAMILIAR',health:'INTEGRIDADE',guide:'ACESSO NA REDE',accounts:'CONTAS',settings:'CONFIGURAÇÕES'}[page]||page;
+  $('#breadcrumb').textContent={home:'INÍCIO',apps:'APLICATIVOS',plugins:'SURVIVAL HUB',modes:'MODOS',backups:'BACKUPS','ruby-legacy':'RUBY CLÁSSICO',services:'SERVIÇOS DO NAS',library:'BIBLIOTECA',emergency:'PLANO FAMILIAR',health:'INTEGRIDADE',guide:'ACESSO NA REDE',accounts:'CONTAS',settings:'CONFIGURAÇÕES'}[page]||page;
   if (page === 'settings') $('#settingsButton').setAttribute('aria-current', 'page');
   else $('#settingsButton').removeAttribute('aria-current');
   if (page !== 'settings' && location.hash === '#settings') {
@@ -289,8 +289,10 @@ function showPage(page, moveFocus = true){
   document.dispatchEvent(new CustomEvent('survival:page', {detail: page}));
   if (moveFocus) {
     const heading = target.querySelector('h1');
-    heading.tabIndex = -1;
-    heading.focus({preventScroll:true});
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus({preventScroll:true});
+    }
   }
   window.scrollTo({top:0,behavior:'instant'});
 }
@@ -661,7 +663,7 @@ async function init(){
   $('#menuBtn').addEventListener('click',()=>{
     const open = !$('#sidebar').classList.contains('open');
     toggleMenu(open);
-    if (open) $('#sidebar [aria-current="page"]').focus();
+    if (open) ($('#sidebar [aria-current="page"]') || $('#sidebar .nav-link'))?.focus();
   });
   $('#navScrim').addEventListener('click',()=>{toggleMenu(false);$('#menuBtn').focus();});
   document.addEventListener('keydown', event=>{

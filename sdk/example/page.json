@@ -1,0 +1,17 @@
+{
+  "title": "Checklist da biblioteca offline",
+  "sections": [
+    {
+      "heading": "Organize o acervo",
+      "text": "Separe os documentos de uso frequente em categorias e identifique o idioma e a data de revisão. No portal do Survival Server, use a Biblioteca para buscar e revisar os arquivos cadastrados."
+    },
+    {
+      "heading": "Valide sem internet",
+      "text": "Mantenha a rede local conectada. Abra o portal pelo endereço LAN, entre na sua conta e confirme que consegue abrir seus documentos e esta página."
+    },
+    {
+      "heading": "Proteja suas cópias",
+      "text": "Mantenha cópias dos arquivos importantes em armazenamento independente. Use dados fictícios para testar uma restauração em área isolada."
+    }
+  ]
+}

@@ -34,6 +34,11 @@ from pathlib import Path
 import external_library as ext
 from preview import PdfPreviews, PreviewError
 
+import ruby_backup
+import ruby_discovery
+import ruby_hub
+import ruby_modes
+
 APP_VERSION = "0.5.0"
 ROOT = Path(__file__).resolve().parent
 DEFAULT_DATA = ROOT / "dados_survival"
@@ -66,7 +71,11 @@ STATIC_TYPES = {
     "network.js": "application/javascript; charset=utf-8",
     "accounts.js": "application/javascript; charset=utf-8",
     "settings.js": "application/javascript; charset=utf-8",
+    "ruby5.css": "text/css; charset=utf-8",
+    "ruby5.js": "application/javascript; charset=utf-8",
+    "ruby-backup.js": "application/javascript; charset=utf-8",
     "settings.css": "text/css; charset=utf-8",
+    "vendor/ruby5-icons.svg": "image/svg+xml",
     "vendor/qrcode.js": "application/javascript; charset=utf-8",
     "images/network-hero.webp": "image/webp",
 }
@@ -265,7 +274,10 @@ def ensure_db(data: Path):
     _, objects = data_paths(data)
     objects.mkdir(exist_ok=True)
     with contextlib.closing(connect(data)) as con:
-        con.executescript(SCHEMA)
+        con.executescript("BEGIN IMMEDIATE;\n" + SCHEMA)
+        ruby_modes.init_db(con)
+        ruby_hub.init_db(con)
+        ruby_discovery.init_db(con)
         con.commit()
 
 
@@ -739,6 +751,8 @@ class SurvivalHTTPServer(ThreadingHTTPServer):
             self.login_limiter = LoginLimiter()
             self.password_limiter = LoginLimiter()
             self.pdf_previews = PdfPreviews()
+            self.verify_lock = threading.Lock()
+            self.ruby_telemetry = ruby_modes.KernelTelemetry()
             super().__init__(address, SurvivalHandler)
             self._storage = startup.pop_all()
 
@@ -944,6 +958,8 @@ class SurvivalHandler(BaseHTTPRequestHandler):
                     "port": urllib.parse.urlsplit(url).port or 443,
                 })
             return self._json(200, access_info(self.server.server_address, self.connection.getsockname()[0]))
+        if path.startswith("/api/v1/"):
+            return self._ruby5(method, path)
         # RUBY-EDITION-2026: start
         # RUBY-V3-ZIM-CATALOG: start
         if method == "GET" and path == "/api/ruby-zim":
@@ -1024,7 +1040,17 @@ class SurvivalHandler(BaseHTTPRequestHandler):
             return self._json(200, diagnostics(self.server.data_dir))
         if method == "POST" and path == "/api/verify":
             self._session(admin=True,csrf=True)
-            total, failures = verify_data(self.server.data_dir,self.server.roots)
+            with contextlib.closing(connect(self.server.data_dir)) as con:
+                try:
+                    ruby_modes.check_backup_allowed(con)
+                except ValueError as exc:
+                    raise ApiError(409, str(exc)) from exc
+            if not self.server.verify_lock.acquire(blocking=False):
+                raise ApiError(409, "Já há uma verificação em andamento")
+            try:
+                total, failures = verify_data(self.server.data_dir, self.server.roots)
+            finally:
+                self.server.verify_lock.release()
             return self._json(200, {"ok": len(failures)==0, "files":total, "failures":failures[:100], "truncated":len(failures)>100})
         if method == "GET" and path == "/api/audit":
             self._session(admin=True)
@@ -1089,6 +1115,83 @@ class SurvivalHandler(BaseHTTPRequestHandler):
                     raise ApiError(404, "Arquivo nao encontrado")
                 return self._json(200, {"ok": True})
         raise ApiError(404, "Recurso nao encontrado")
+
+    def _ruby5(self, method, path):
+        match = re.fullmatch(r"/api/v1/(dashboard|appearance|profiles|apps|hub|backup|activity|diagnostics)(?:/([a-z_]+))?", path)
+        if not match:
+            raise ApiError(404, "Rota Ruby desconhecida")
+        area, action = match[1], match[2] or "snapshot"
+        reads = {"snapshot"} if area != "hub" else {"snapshot", "pages"}
+        read = action in reads
+        if method != ("GET" if read else "POST"):
+            raise ApiError(405, "Método não permitido")
+        admin_only = (
+            area in ("backup", "activity", "diagnostics")
+            or (area == "hub" and action != "pages")
+            or (area == "profiles" and not read)
+            or (area == "apps" and action not in ("snapshot", "favorite", "hide"))
+        )
+        session = self._session(admin=admin_only, csrf=not read)
+        data = self.server.data_dir
+        username, admin = session["username"], session["role"] == "admin"
+        if area == "activity" and read:
+            return self._json(200, {"events": audit_recent(data)})
+        limit = 3 * 1024 * 1024 if area in ("hub", "backup") else MAX_JSON
+        body = {} if read else self._body_json(limit)
+        try:
+            with contextlib.closing(connect(data)) as con, con:
+                if not read and (
+                    area in ("appearance", "profiles") or (area == "apps" and action != "scan")
+                ):
+                    con.execute("BEGIN IMMEDIATE")
+                    self._session(admin=admin_only, csrf=True, connection=con)
+                if area == "dashboard" and read:
+                    result = ruby_modes.dashboard(con, admin, self.server.ruby_telemetry)
+                elif area == "diagnostics" and read:
+                    settings = ruby_modes.current(con)
+                    inventory = ruby_discovery.handle(data, con, username, True, "snapshot", {})
+                    result = {
+                        "format": "survival-ruby-diagnostics-v1",
+                        "time_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
+                        "core_version": APP_VERSION,
+                        "platform": sys.platform,
+                        "integrity": con.execute("PRAGMA quick_check(1)").fetchone()[0] == "ok",
+                        "apps": len(inventory["apps"]),
+                        "sources": inventory["sources"],
+                        "last_scan": inventory["scanned_at"],
+                        "profile": settings["name"],
+                        "plugins": con.execute("SELECT count(*) FROM hub_plugins").fetchone()[0],
+                        "core_backup_configured": bool(os.environ.get("SURVIVAL_CORE_BACKUP_VAULT")),
+                    }
+                elif area == "appearance":
+                    result = ruby_modes.preferences(con, username, action, body)
+                elif area == "profiles":
+                    result = ruby_modes.profiles(con, username, action, body)
+                elif area == "apps":
+                    if action == "scan":
+                        if not ruby_modes.current(con)["allow_heavy_tasks"]:
+                            raise ApiError(409, "Descoberta pausada pelo modo ativo")
+                        origin = self._proxy_origin() if self.server.public_urls else "//" + self.headers["Host"]
+                        body = {"host": urllib.parse.urlsplit(origin).hostname or ""}
+                    result = ruby_discovery.handle(data, con, username, admin, action, body)
+                elif area == "hub":
+                    if action == "review" and "url" in body and not ruby_modes.current(con)["allow_plugin_downloads"]:
+                        raise ApiError(409, "O modo ativo permite instalar plugins apenas por pacote local")
+                    result = ruby_hub.handle(
+                        data, con, username, action, body,
+                        authorize=lambda: self._session(admin=True, csrf=True, connection=con),
+                    )
+                elif area == "backup":
+                    if action in ("create", "verify", "restore", "core"):
+                        ruby_modes.check_backup_allowed(con)
+                    result = ruby_backup.handle(data, con, username, action, body)
+                else:
+                    raise ApiError(404, "Ação Ruby desconhecida")
+        except ValueError as exc:
+            raise ApiError(400, str(exc)) from exc
+        headers = ({"Content-Disposition": 'attachment; filename="survival-diagnostico.json"'}
+                   if area == "diagnostics" else None)
+        return self._json(200, result, headers)
 
     def _static(self, name):
         path = ROOT / "static" / name
@@ -1243,6 +1346,7 @@ class SurvivalHandler(BaseHTTPRequestHandler):
                         ).fetchone()[0]
                         if not remaining_admins:
                             raise ApiError(409, "Mantenha pelo menos um administrador")
+                    ruby_discovery.forget_user(con, username)
                     con.execute("DELETE FROM users WHERE username=?", (username,))
                     action = "user_delete"
                 con.execute("DELETE FROM sessions WHERE username=?", (username,))

@@ -149,7 +149,7 @@ def check(browser, origin, directory, *, mobile=False, reader=False):
     page.route("**/api/access", fake_access)
     try:
         login(page, origin, READER if reader else USER)
-        expect(page.get_by_role("button", name="Portal clássico")).to_have_count(0)
+        page.evaluate("showPage('ruby-legacy')")
         expect(page.locator("#ruby .r-footer")).to_contain_text("RUBY 3.0")
         search = page.get_by_role("searchbox", name="Buscar serviços", exact=True)
         if reader:

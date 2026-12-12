@@ -51,6 +51,7 @@ def captures(browser, origin, output, mobile=False):
         expect(page.locator("#loginScreen")).to_be_visible()
         shot("01-login")
         login(page, origin, READER if mobile else USER)
+        page.evaluate("showPage('ruby-legacy')")
         if not mobile:
             expect(page.locator("#rubyMetrics")).to_contain_text(FAKE_IP)
         shot("02-dashboard")

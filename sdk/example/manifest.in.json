@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "survival.offline-checklist",
+  "name": "Checklist da biblioteca",
+  "version": "1.0.0",
+  "author": "Survival Server",
+  "license": "LicenseRef-SurvivalServer",
+  "description": "Página local de referência para organizar documentos que precisam estar disponíveis sem internet.",
+  "min_core_version": "0.5.0",
+  "platforms": [
+    "linux",
+    "windows",
+    "darwin"
+  ],
+  "architectures": [
+    "amd64",
+    "arm64",
+    "armv7"
+  ],
+  "type": "content",
+  "offline": {
+    "runtime": true,
+    "install_from_bundle": true
+  },
+  "startup": "on-demand",
+  "update_policy": "manual",
+  "permissions": [
+    "page.publish"
+  ],
+  "ui": {
+    "category": "Biblioteca",
+    "icon": "books"
+  },
+  "entrypoint": "page.json"
+}

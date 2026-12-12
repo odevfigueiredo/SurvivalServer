@@ -6,7 +6,17 @@
 
 Survival Server puts a digital library, a family workspace and local infrastructure tools on your own network. Core **0.5.0** serves managed files, search, accounts, authenticated previews, HTTP Range, ZIP backups and shared portal settings. Ruby Global provides the dashboard and ZIM catalog. Ruby 4.0 adds operational snapshots, household messages and checklists, inventory and Restic status.
 
-![Recovered dashboard](screenshots/desktop/02-dashboard.png)
+## Ruby 5 Modular Edition
+
+This development branch adds app shortcuts, local discovery, the Survival Hub, operational profiles and a backup center. The published v0.5.0 packages still contain the prior portal. Test Ruby 5 from this branch in a separate instance.
+
+![Ruby 5 dashboard with demonstration data](screenshots/ruby5/inicio-1920.png)
+
+[Migration and compatibility (Português)](docs/RUBY5.md) · [Validation report (Português)](docs/RUBY5_VALIDACAO.md) · [Discovery (Português)](docs/DESCOBERTA.md) · [Plugin SDK](docs/PLUGIN_SDK.en.md) · [Backup center (Português)](docs/BACKUP_RUBY5.md)
+
+| App shortcuts | Survival Hub | Mobile navigation |
+| --- | --- | --- |
+| [![App shortcuts](screenshots/ruby5/apps-1366.png)](screenshots/ruby5/apps-1366.png) | [![Plugin Hub](screenshots/ruby5/hub-desktop.png)](screenshots/ruby5/hub-desktop.png) | [![Mobile portal](screenshots/ruby5/inicio-390.png)](screenshots/ruby5/inicio-390.png) |
 
 ## Start locally
 
@@ -21,13 +31,13 @@ Open `http://127.0.0.1:8765` on the host. Use `run --lan` for a trusted LAN, or 
 
 ## Settings and Android
 
-Select the gear at the top of the portal to change the starting page, library view and your password. Administrators can also set the server name, page size, previews, session duration, upload limit and NAS shortcuts. See the [settings and Android installation instructions](README.md#android).
+Select the gear at the top of the portal or the Settings tab on mobile to change the starting page, library view and your password. Administrators can also set the server name, page size, previews, session duration, upload limit and NAS shortcuts. See the [settings and Android installation instructions](README.md#android).
 
 The Android app connects to the running server on your Wi-Fi or hotspot and uses your existing account. Use the address and port shown in the portal under **Acesso na rede**. HTTPS requires a certificate trusted by the device.
 
 [![Portal settings](screenshots/desktop/13-configuracoes.png)](screenshots/desktop/13-configuracoes.png)
 
-[Android app screenshots](README.md#aplicativo-android)
+[Ruby 5 on Android](README.md#ruby-5-no-aplicativo-android) · [Screenshots from the published portal](README.md#aplicativo-android)
 
 ## Deploy and operate
 

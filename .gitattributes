@@ -8,3 +8,7 @@ deployment/ruby/**/*.sh text eol=lf
 deployment/production/** text eol=lf
 android/gradlew text eol=lf
 android/gradlew.bat text eol=crlf
+
+# Os hashes do pacote de exemplo devem ser idênticos em Linux e Windows.
+sdk/example/*.json text eol=lf
+*.survivalplugin binary

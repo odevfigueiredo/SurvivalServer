@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0b1018">
+  <link rel="icon" href="/ruby-icons/home.webp" type="image/webp">
   <title>Survival Server — Biblioteca Offline</title>
   <link rel="stylesheet" href="/app.css">
   <link rel="stylesheet" href="/portal.css">
@@ -17,6 +18,9 @@
   <link rel="stylesheet" href="/settings.css">
   <script src="/ruby.js" defer></script>
   <script src="/settings.js" defer></script>
+  <link rel="stylesheet" href="/ruby5.css">
+  <script src="/ruby-backup.js" defer></script>
+  <script src="/ruby5.js" defer></script>
 </head>
 <body>
   <div class="app-shell" id="shell" hidden>
@@ -28,14 +32,19 @@
       </div>
       <p class="nav-caption">MENU PRINCIPAL</p>
       <nav class="navigation" aria-label="Menu principal">
-        <button class="nav-link active" data-page="home" aria-current="page"><span class="nav-emoji" aria-hidden="true">◫</span> Início</button>
-        <button class="nav-link" data-page="services"><span class="nav-emoji" aria-hidden="true">▦</span> Serviços do NAS</button>
-        <button class="nav-link" data-page="library"><span class="nav-emoji" aria-hidden="true">▤</span> Biblioteca</button>
-        <button class="nav-link" data-page="emergency"><span class="nav-emoji" aria-hidden="true">✚</span> Plano familiar</button>
-        <button class="nav-link" data-page="guide"><span class="nav-emoji" aria-hidden="true">⌁</span> Acesso na rede</button>
-        <button class="nav-link" data-page="settings"><span class="nav-emoji settings-gear" aria-hidden="true">⚙</span> Configurações</button>
-        <button class="nav-link admin-only" data-page="accounts" hidden><span class="nav-emoji" aria-hidden="true">◎</span> Contas</button>
-        <button class="nav-link admin-only" data-page="health" hidden><span class="nav-emoji" aria-hidden="true">⛨</span> Integridade e auditoria</button>
+        <button class="nav-link active" data-icon="home" data-page="home" aria-current="page">Início</button>
+        <button class="nav-link" data-icon="grid" data-page="apps">Aplicativos</button>
+        <button class="nav-link" data-icon="plugin" data-page="plugins">Survival Hub</button>
+        <button class="nav-link" data-icon="sliders" data-page="modes">Modos</button>
+        <button class="nav-link" data-icon="settings" data-page="settings">Configurações</button>
+        <span class="nav-caption r5-secondary-label">RECURSOS LOCAIS</span>
+        <button class="nav-link" data-icon="link" data-page="services">Atalhos NAS</button>
+        <button class="nav-link" data-icon="book" data-page="library">Biblioteca</button>
+        <button class="nav-link" data-icon="people" data-page="emergency">Plano familiar</button>
+        <button class="nav-link" data-icon="network" data-page="guide">Acesso na rede</button>
+        <button class="nav-link admin-only" data-icon="shield" data-page="health" hidden>Diagnóstico</button>
+        <button class="nav-link admin-only" data-icon="archive" data-page="backups" hidden>Backups</button>
+        <button class="nav-link admin-only" data-icon="people" data-page="accounts" hidden>Contas</button>
       </nav>
       <p class="nav-caption cat-label">ACESSO RÁPIDO</p>
       <nav class="navigation" id="quickCats" aria-label="Categorias"></nav>
@@ -46,14 +55,32 @@
     <div class="main-area">
       <header class="topbar">
         <button class="icon-btn mobile-menu" id="menuBtn" aria-label="Abrir menu" aria-controls="sidebar" aria-expanded="false">☰</button>
+        <button type="button" class="r5-top-button" id="r5Sidebar" aria-label="Recolher menu" title="Menu lateral"></button>
         <div class="breadcrumb">CENTRAL / <span id="breadcrumb">VISÃO GERAL</span></div>
         <div class="top-actions">
+          <button type="button" class="r5-top-button" id="r5Search" aria-label="Busca global" title="Busca global (Ctrl+K)"></button>
+          <button type="button" class="r5-top-button admin-only" id="r5Activity" aria-label="Atividades e notificações" title="Atividade recente" hidden></button>
           <span class="offline-badge"><span class="mini-dot" aria-hidden="true"></span> REDE LOCAL</span>
           <button type="button" id="settingsButton" class="icon-btn settings-button" data-go="settings" aria-label="Abrir configurações" title="Configurações"><span aria-hidden="true">⚙</span></button>
         </div>
       </header>
       <main class="content">
-        <section id="page-home" class="page active">
+        <section id="page-home" class="page active r5">
+          <header class="r5-hero">
+            <div>
+              <p class="r5-eyebrow">CENTRAL LOCAL</p>
+              <h1 id="r5Title">Survival Server</h1>
+              <p id="r5Greeting"></p>
+            </div>
+            <button type="button" class="r5-button r5-profile" data-go="modes" id="r5ActiveMode">Modos operacionais</button>
+          </header>
+          <div id="r5Dashboard" aria-busy="true"></div>
+        </section>
+        <section id="page-apps" class="page r5"><h1>Aplicativos</h1><div id="r5Apps"></div></section>
+        <section id="page-plugins" class="page r5"><h1>Survival Hub</h1><div id="r5Hub"></div></section>
+        <section id="page-modes" class="page r5"><h1>Modos operacionais</h1><div id="r5Modes"></div></section>
+        <section id="page-backups" class="page r5 admin-only" hidden><h1>Backups</h1><div id="r5Backup"></div></section>
+        <section id="page-ruby-legacy" class="page">
           <div class="portal-hero">
             <div class="portal-hero-content">
               <h1>Seu Survival NAS <span>offline.</span></h1>
@@ -104,7 +131,7 @@
           <h1>Integridade e <span>diagnóstico.</span></h1>
           <p class="lead">Verifique a saúde do banco de dados, espaço disponível e hashes dos arquivos armazenados.</p>
           <div class="stat-card" id="diagnosticInfo" style="margin:18px 0">Diagnóstico ainda não carregado.</div>
-          <div class="action-row"><button class="primary-button" id="refreshDiagnostic">Atualizar diagnóstico</button><button class="secondary-button" id="verifyFiles">Verificar SHA-256 de todos os arquivos</button><button class="secondary-button" id="exportManifest">Exportar manifesto JSON</button></div>
+          <div class="action-row"><button class="primary-button" id="refreshDiagnostic">Atualizar diagnóstico</button><button class="secondary-button" id="verifyFiles">Verificar SHA-256 de todos os arquivos</button><button class="secondary-button" id="exportManifest">Exportar manifesto JSON</button><a href="/api/v1/diagnostics" class="r5-button" download>Baixar relatório sanitizado</a></div>
           <pre id="verificationOutput" class="diagnostic-output" aria-live="polite">Nenhuma verificação executada nesta sessão.</pre>
           <h2>Últimas atividades administrativas</h2><div id="auditList" class="audit-list"></div>
         </section>
@@ -131,6 +158,7 @@
             <span id="settingsRole" class="settings-role"></span>
           </header>
 
+          <div id="r5Appearance" class="r5"></div>
           <div class="settings-grid">
             <section class="portal-card settings-card" aria-labelledby="preferencesHeading">
               <h2 id="preferencesHeading">Preferências</h2>
@@ -140,7 +168,10 @@
                 <select id="prefStartPage">
                   <option value="home">Início</option>
                   <option value="library">Biblioteca</option>
-                  <option value="services">Serviços do NAS</option>
+                  <option value="apps">Aplicativos</option>
+                  <option value="plugins">Survival Hub</option>
+                  <option value="modes">Modos</option>
+                  <option value="services">Atalhos NAS</option>
                   <option value="emergency">Plano familiar</option>
                   <option value="guide">Acesso na rede</option>
                   <option value="settings">Configurações</option>
@@ -219,7 +250,8 @@
                 <button type="button" data-go="emergency" class="secondary-button">Plano familiar <span aria-hidden="true">↗</span></button>
                 <button type="button" data-go="services" class="secondary-button">Serviços do NAS <span aria-hidden="true">↗</span></button>
                 <button type="button" data-go="accounts" class="secondary-button admin-only" hidden>Contas e permissões <span aria-hidden="true">↗</span></button>
-                <button type="button" data-go="health" class="secondary-button admin-only" hidden>Integridade, operações e backups <span aria-hidden="true">↗</span></button>
+                <button type="button" data-go="backups" class="secondary-button admin-only" hidden>Central de backups <span aria-hidden="true">↗</span></button>
+                <button type="button" data-go="health" class="secondary-button admin-only" hidden>Integridade e operações <span aria-hidden="true">↗</span></button>
               </div>
             </section>
             <section class="portal-card settings-card admin-only" aria-labelledby="settingsDeploymentHeading" hidden>
@@ -256,6 +288,13 @@
           </div>
         </section>
       </main>
+      <nav class="r5-dock" aria-label="Navegação rápida">
+        <button data-dock="home" data-icon="home" type="button">Início</button>
+        <button data-dock="apps" data-icon="grid" type="button">Apps</button>
+        <button data-dock="plugins" data-icon="plugin" type="button">Plugins</button>
+        <button data-dock="modes" data-icon="sliders" type="button">Modos</button>
+        <button data-dock="settings" data-icon="settings" type="button">Ajustes</button>
+      </nav>
       <footer class="footer"><span>Survival Server <b>0.5.0</b></span><span>Python · SQLite</span></footer>
     </div>
   </div>

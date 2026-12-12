@@ -1,0 +1,94 @@
+name: Ruby 5 - Linux ARM64
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - '**.py'
+      - 'deployment/**'
+      - 'sdk/**'
+      - 'static/**'
+      - '.github/workflows/ruby5-arm64.yml'
+      - 'iniciar_linux.sh'
+
+permissions:
+  contents: read
+
+jobs:
+  linux-arm64:
+    name: Ubuntu ARM64
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 12
+    steps:
+      - name: Buscar código
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Configurar Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Executar a suíte em ARM64
+        run: |
+          test "$(uname -m)" = aarch64
+          python -m unittest discover -s tests -p 'test_*.py' -v
+          python -m unittest discover -s deployment/ruby/03-catalog/tests -p 'test_*.py' -v
+
+      - name: Validar descoberta com systemd e ss reais
+        shell: bash
+        run: |
+          set -euo pipefail
+          unit="survival-discovery-ci-$GITHUB_RUN_ID"
+          sudo systemd-run --unit="$unit" --collect --property=Type=exec /usr/bin/sleep 60
+          trap 'sudo systemctl stop "$unit.service"' EXIT
+          SURVIVAL_TEST_UNIT="$unit" python - <<'PY'
+          import os
+          import socket
+
+          import ruby_discovery as discovery
+
+          with socket.socket() as listener:
+              listener.bind(("127.0.0.1", 0))
+              listener.listen()
+              port = listener.getsockname()[1]
+              inventory, sources = discovery.collect("127.0.0.1")
+          status = {source["name"]: source["status"] for source in sources}
+          assert status["systemd"] == "available", status
+          assert status["socket"] == "available", status
+          assert any(
+              item["origin"] == "systemd"
+              and item["name"] == os.environ["SURVIVAL_TEST_UNIT"]
+              and item["status"] == "running"
+              for item in inventory
+          ), "unidade temporária não encontrada"
+          sockets = [
+              ep for item in inventory if item["origin"] == "socket"
+              for ep in item["endpoints"] if ep["port"] == port
+          ]
+          assert any(ep["host"] == "127.0.0.1" and not ep["url"] for ep in sockets), sockets
+          print("Descoberta confirmada com unidade transitória e socket local")
+          PY
+
+      - name: Renderizar implantação e validar rotas Nginx
+        shell: bash
+        run: |
+          set -euo pipefail
+          folder="$(mktemp -d)"
+          trap 'rm -rf -- "$folder"' EXIT
+          bash -n iniciar_linux.sh
+          python deployment/production/render.py deployment/production/config.example.json \
+            "$folder/rootfs"
+          python - "$folder/rootfs" <<'PY'
+          from pathlib import Path
+          import sys
+
+          from ruby_discovery import parse_nginx, reconcile_inventory
+
+          path = Path(sys.argv[1]) / "etc/nginx/conf.d/survival-kiwix.conf"
+          routes = reconcile_inventory(parse_nginx(path.read_text(), path.name), "nas.example")
+          assert "https://nas.example:8450/" in {route["url"] for route in routes}, routes
+          PY

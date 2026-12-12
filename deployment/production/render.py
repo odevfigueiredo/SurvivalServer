@@ -108,7 +108,7 @@ def render(config, output, *, maps_assets=None):
         files[relative] = (text, executable)
     project = HERE.parents[1]
     app = Path(values["INSTALL_ROOT_REL"]) / "apps/survival-server"
-    runtime = [project / name for name in ("server.py", "external_library.py", "preview.py", "ruby-collector.py", "ruby_family.py")]
+    runtime = [project / name for name in ("server.py", "external_library.py", "preview.py", "ruby-collector.py", "ruby_family.py", "ruby_modes.py", "ruby_hub.py", "ruby_discovery.py", "ruby_backup.py")]
     runtime.extend(path for path in (project / "static").rglob("*") if path.is_file())
     for path in runtime:
         files[app / path.relative_to(project)] = (path.read_bytes(), path.name == "ruby-collector.py")

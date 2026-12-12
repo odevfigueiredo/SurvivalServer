@@ -13,6 +13,10 @@ Atualize o Core do Raspberry Pi com esta revisão para liberar a engrenagem e as
 
 Use HTTP apenas em uma rede confiável, pois as credenciais trafegam sem criptografia. Para HTTPS, use um nome ou IP presente no certificado e uma cadeia confiável no Android. Consulte [HTTPS na LAN](HTTPS.md) e [Rede local](NETWORKING.md).
 
+## Portal Ruby 5
+
+O aplicativo 1.0.1 carrega a interface do servidor conectado. Em uma instância Ruby 5, a navegação inferior abre Início, Apps, Plugins, Modos e Ajustes. A engrenagem nativa continua ajustando a conexão, enquanto **Ajustes** abre aparência, senha e permissões do portal. O perfil e o catálogo de plugins seguem o usuário autenticado no servidor.
+
 ## Uso diário
 
 - Ajuste o endereço nas configurações de conexão do app se o IP do Raspberry Pi mudar.

@@ -27,7 +27,11 @@ def heading(page):
 
 def open_settings(page, *, keyboard=False):
     gear = page.locator("#settingsButton")
-    expect(gear).to_have_accessible_name("Abrir configurações")
+    if page.evaluate("window.matchMedia('(max-width: 850px)').matches"):
+        gear = page.locator('[data-dock=settings]')
+        expect(gear).to_have_accessible_name("Ajustes")
+    else:
+        expect(gear).to_have_accessible_name("Abrir configurações")
     if keyboard:
         gear.focus()
         gear.press("Enter")
