@@ -7,7 +7,7 @@
 <p align="center">Bring files, encyclopedias and household services together on your local network.</p>
 
 <p align="center">
-  <a href="https://github.com/odevfigueiredo/SurvivalServer/releases/tag/v0.5.0">Release 0.5.0</a> ·
+  <a href="https://github.com/odevfigueiredo/SurvivalServer/releases/tag/v0.6.0">Release 0.6.0</a> ·
   <a href="GUIDE.md">Technical guide</a> ·
   <a href="instalacao/INSTALLATION.md">Installation</a> ·
   <a href="../README.md">Português</a>

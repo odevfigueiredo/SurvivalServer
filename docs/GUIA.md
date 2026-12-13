@@ -2,7 +2,7 @@
 
 [← Apresentação](../README.md) · [English](GUIDE.md)
 
-A [Ruby 5](portal/RUBY5.md) está em desenvolvimento nesta branch. A versão publicada 0.5.0 ainda usa o portal anterior. Consulte o [índice de guias](README.md) para instalação, uso e manutenção.
+A versão 0.6.0 inclui a [Ruby 5](portal/RUBY5.md) com atalhos personalizados, plugins e perfis de operação. Consulte o [índice de guias](README.md) para instalação, uso e manutenção.
 
 ## Índice
 
@@ -19,7 +19,7 @@ A [Ruby 5](portal/RUBY5.md) está em desenvolvimento nesta branch. A versão pub
 
 | Componente | Funções |
 | --- | --- |
-| Core 0.5.0 | Autenticação, usuários, busca, filtros, upload, download por intervalos, grade e lista, prévias de imagem e PDF, backups ZIP do acervo gerenciado e configurações compartilhadas |
+| Core 0.6.0 | Autenticação, usuários, busca, filtros, upload, download por intervalos, grade e lista, prévias de imagem e PDF, backups ZIP do acervo gerenciado e configurações compartilhadas |
 | Ruby 5 Modular | [Personalização](portal/PERSONALIZACAO.md), [descoberta](portal/DESCOBERTA.md), [plugins](desenvolvimento/PLUGIN_SDK.md), modos, [backups](operacao/BACKUP_RUBY5.md) e [timers](operacao/TIMERS.md) |
 | Ruby Global 3.0 | Portal responsivo, filtros de serviços, favoritos locais, telemetria administrativa e catálogo ZIM com atalho para Kiwix |
 | Ruby 4.0 | Central operacional, SMART quando disponível, energia, inventário, estado de tarefas, backups Restic, mensagens, checklist, suprimentos e favoritos de mapas |

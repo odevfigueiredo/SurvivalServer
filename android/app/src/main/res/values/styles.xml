@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Survival Server</string>
+    <string name="app_name">Survival Server Ruby 5</string>
     <string name="reconnect">Reconectar ao abrir o app</string>
     <color name="ruby">#750327</color>
     <color name="on_ruby">#FAF3EA</color>

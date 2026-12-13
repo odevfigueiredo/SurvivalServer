@@ -1,6 +1,6 @@
 # Survival Server · Ruby 5 Modular Edition
 
-A Ruby 5 organiza o portal existente em Início, Aplicativos, Survival Hub, Modos e Configurações. A API histórica do Core continua identificada como 0.5.0. Esta edição está na branch `feature/ruby-5-modular`. A tag pública `v0.5.0` continua vinculada à versão anterior.
+A Ruby 5 organiza o portal existente em Início, Aplicativos, Survival Hub, Modos e Configurações. A [versão 0.6.0](https://github.com/odevfigueiredo/SurvivalServer/releases/tag/v0.6.0) inclui o Core e o portal Ruby 5.
 
 ## Auditoria do ponto de partida
 

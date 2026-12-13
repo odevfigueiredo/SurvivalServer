@@ -15,7 +15,8 @@ from check_visual_ruby5 import seed, PASSWORD
 import server
 
 
-PACKAGE = "br.dev.odevfigueiredo.survivalserver"
+PACKAGE = "br.dev.odevfigueiredo.survivalserver.ruby5"
+ACTIVITY = PACKAGE + "/br.dev.odevfigueiredo.survivalserver.MainActivity"
 
 
 def check(args):
@@ -26,7 +27,12 @@ def check(args):
 
     def snapshot():
         remote = "/data/local/tmp/ruby5-automator.xml"
-        result = adb("shell", "uiautomator", "dump", remote)
+        try:
+            result = adb("shell", "uiautomator", "dump", remote)
+        except subprocess.CalledProcessError as error:
+            if error.returncode == 137:  # Android encerrou o coletor durante a transição.
+                return []
+            raise
         if b"dumped" not in result:
             return []
         return list(ET.fromstring(adb("shell", "cat", remote)).iter("node"))
@@ -90,7 +96,7 @@ def check(args):
                 adb("reverse", "--no-rebind", android_port, f"tcp:{service.server_port}")
                 reverse_active = True
                 adb("shell", "pm", "clear", PACKAGE)
-                adb("shell", "am", "start", "-W", "-n", PACKAGE + "/.MainActivity")
+                adb("shell", "am", "start", "-W", "-n", ACTIVITY)
                 address = edit()
                 shot("android-conexao")
                 touch(address)
@@ -116,7 +122,7 @@ def check(args):
                 adb("shell", "input", "keyevent", "KEYCODE_HOME")
                 time.sleep(1)
                 adb("shell", "am", "force-stop", PACKAGE)
-                adb("shell", "am", "start", "-W", "-n", PACKAGE + "/.MainActivity")
+                adb("shell", "am", "start", "-W", "-n", ACTIVITY)
                 label("Acesso rápido")
                 shot("android-inicio")
                 for nav, heading, filename in [

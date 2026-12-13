@@ -37,7 +37,7 @@ from survival import external_library as ext
 from survival import ruby_hub, ruby_media, ruby_modes, ruby_timers
 from survival.preview import PdfPreviews, PreviewError
 
-APP_VERSION = "0.5.0"
+APP_VERSION = "0.6.0"
 ROOT = Path(__file__).resolve().parent
 DEFAULT_DATA = ROOT / "dados_survival"
 STATIC_TYPES = {

@@ -21,7 +21,7 @@ import zlib
 from pathlib import Path
 
 
-CORE_VERSION = "0.5.0"
+CORE_VERSION = "0.6.0"
 MAX_BUNDLE = 512 * 1024
 MAX_INSTALLED = 32
 MANIFEST = "survival-plugin.json"

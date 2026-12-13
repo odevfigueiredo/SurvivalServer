@@ -7,7 +7,7 @@
 <p align="center">Reúna arquivos, enciclopédias e serviços da família na sua rede local.</p>
 
 <p align="center">
-  <a href="https://github.com/odevfigueiredo/SurvivalServer/releases/tag/v0.5.0">Versão 0.5.0</a> ·
+  <a href="https://github.com/odevfigueiredo/SurvivalServer/releases/tag/v0.6.0">Versão 0.6.0</a> ·
   <a href="docs/GUIA.md">Guia técnico</a> ·
   <a href="docs/instalacao/INSTALLATION.md">Instalação</a> ·
   <a href="docs/README.en.md">English</a>

@@ -4,20 +4,22 @@ O app conecta o Android 8.0 ou mais recente ao Survival Server instalado no Rasp
 
 ## Instalar e conectar
 
+O **Survival Server Ruby 5** (1.1.0) tem uma nova assinatura e usa o identificador `br.dev.odevfigueiredo.survivalserver.ruby5`. O Android instala o cliente ao lado do 1.0.1. Informe o endereço e entre novamente. O app novo não importa a sessão ou as preferências do anterior. A biblioteca e as contas permanecem no servidor. Você pode manter a versão antiga até validar o novo acesso.
+
 Atualize o Core do Raspberry Pi com esta revisão para liberar a engrenagem e as exportações pelo app. A instalação consolidada pode ser atualizada conforme o [guia de configurações](../portal/CONFIGURACOES.md).
 
 1. Copie o APK assinado para o celular e abra o arquivo. O Android pode pedir que você permita a instalação pelo app que abriu o APK.
 2. Abra **Acesso na rede** no portal do servidor. Copie o endereço mostrado para outros dispositivos, incluindo a porta.
-3. No app, informe o endereço e confirme a conexão. Para o Core, um exemplo é `http://servidor.local:8765`. Para uma instalação servidor com proxy HTTPS na porta padrão do portal, um exemplo é `https://servidor.local:8446`.
+3. No app, informe o endereço e confirme a conexão. Para o Core, um exemplo é `http://servidor.local:8765`. Para uma instalação do servidor com proxy HTTPS na porta padrão do portal, um exemplo é `https://servidor.local:8446`.
 4. Entre com seu usuário e sua senha do Survival Server. A engrenagem do portal abre as preferências e, para administradores, os ajustes globais.
 
 Use HTTP apenas em uma rede confiável, pois as credenciais trafegam sem criptografia. Para HTTPS, use um nome ou IP presente no certificado e uma cadeia confiável no Android. Consulte [HTTPS na LAN](HTTPS.md) e [Rede local](NETWORKING.md).
 
 ## Portal Ruby 5
 
-O aplicativo 1.0.1 carrega a interface do servidor conectado. Em uma instância Ruby 5, a navegação inferior abre Início, Apps, Plugins, Modos e Ajustes. A engrenagem nativa continua ajustando a conexão, enquanto **Ajustes** abre aparência, senha e permissões do portal. O perfil e o catálogo de plugins seguem o usuário autenticado no servidor.
+O aplicativo 1.1.0 carrega a interface do servidor conectado. Em uma instância Ruby 5, a navegação inferior abre Início, Apps, Plugins, Modos e Ajustes. A engrenagem nativa continua ajustando a conexão, enquanto **Ajustes** abre aparência, senha e permissões do portal. O perfil e o catálogo de plugins seguem o usuário autenticado no servidor.
 
-O ícone adaptativo do Android usa o mesmo desenho do portal sobre uma base rubi sólida (`#750327`). A barra do aplicativo e os botões principais usam esse rubi. O APK de teste foi compilado em modo debug. Uma atualização do APK publicado exige um novo build com a chave de assinatura da distribuição.
+O ícone adaptativo do Android usa o mesmo desenho do portal sobre uma base rubi sólida (`#750327`). A barra do aplicativo e os botões principais usam esse rubi.
 
 ## Uso diário
 

@@ -2,11 +2,11 @@
 
 [← Overview](README.en.md) · [Português](GUIA.md) · [Gallery](galeria/README.md) · [All guides](README.md) · [Production recovery](desenvolvimento/PRODUCTION_RECOVERY.md)
 
-Survival Server puts a digital library, a family workspace and local infrastructure tools on your own network. Core **0.5.0** serves managed files, search, accounts, authenticated previews, HTTP Range, ZIP backups and shared portal settings. Ruby Global provides the dashboard and ZIM catalog. Ruby 4.0 adds operational snapshots, household messages and checklists, inventory and Restic status.
+Survival Server puts a digital library, a family workspace and local infrastructure tools on your own network. Core **0.6.0** serves managed files, search, accounts, authenticated previews, HTTP Range, ZIP backups and shared portal settings. Ruby Global provides the dashboard and ZIM catalog. Ruby 4.0 adds operational snapshots, household messages and checklists, inventory and Restic status.
 
 ## Ruby 5 Modular Edition
 
-This development branch adds app shortcuts, local discovery, the Survival Hub, operational profiles and a backup center. The published v0.5.0 packages still contain the prior portal. Test Ruby 5 from this branch in a separate instance.
+Version 0.6.0 includes app shortcuts, local discovery, the Survival Hub, operational profiles and a backup center. Back up your data before upgrading an existing installation.
 
 The launcher groups favorites and built-in resources around a responsive dock. App shortcuts can be filtered by category. The Refúgio logo combines a tent, a pine tree and two server bays in a single S. [Solid ruby logo](../static/brand/survival-server.png) · [Transparent mark](../static/brand/simbolo.svg) · [Visual identity and ImageGen prompts](portal/IDENTIDADE_VISUAL.md).
 

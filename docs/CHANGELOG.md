@@ -1,7 +1,8 @@
 # Registro de alterações
 
-## Ruby 5 Modular Edition — Em desenvolvimento
+## 0.6.0 — Ruby 5 Modular Edition
 
+- Cliente Android 1.1.0 com nova assinatura e instalação independente da versão 1.0.1.
 - Tela de login renovada com sessão persistente opcional. Início com ícone de cabana e filtros recolhíveis em Apps no celular.
 - Edição de timers do servidor via systemd, com acesso administrativo, pausa, retomada e restauração da agenda original.
 - Textos e capturas atualizados para a nomenclatura Servidor. Credenciais temporárias nos testes e exclusão do diretório de chaves de acesso remoto do backup operacional.
