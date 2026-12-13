@@ -24,7 +24,8 @@ def local_links(page):
 
 class DocumentationTests(unittest.TestCase):
     def test_relative_links(self):
-        pages = [ROOT / "README.md", DOCS / "CHANGELOG.md", DOCS / "README.md", DOCS / "README.en.md"]
+        pages = [ROOT / "README.md", DOCS / "CHANGELOG.md", DOCS / "README.md", DOCS / "README.en.md",
+                 DOCS / "GUIA.md", DOCS / "GUIDE.md"]
         pages.extend((ROOT / ".github").glob("*.md"))
         pages.extend(DOCS.glob("*/*.md"))
         for page in pages:

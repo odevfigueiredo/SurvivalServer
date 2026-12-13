@@ -1,6 +1,6 @@
 # Documentação do Survival Server
 
-[Projeto](../README.md) · [Galeria de telas](galeria/README.md) · [English](README.en.md)
+[Projeto](../README.md) · [Guia técnico](GUIA.md) · [Galeria de telas](galeria/README.md) · [English](README.en.md)
 
 Para começar no computador, siga a [instalação básica](instalacao/INSTALLATION.md). Se o servidor vai rodar em um Raspberry Pi com disco externo, leia primeiro o [guia do Raspberry Pi](instalacao/RASPBERRY_PI.md). Para atualizar sem perder o acervo, siga o [roteiro de migração](portal/RUBY5.md#como-testar-e-migrar).
 
