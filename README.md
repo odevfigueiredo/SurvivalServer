@@ -48,5 +48,5 @@ A pasta [`.github/`](.github/) fica na raiz e contém os testes automáticos e a
 [Segurança](.github/SECURITY.md) · [Recuperação](SurvivalServer/docs/desenvolvimento/PRODUCTION_RECOVERY.md) · [Contribuição](.github/CONTRIBUTING.md)
 
 <p align="center">
-  <a href="SurvivalServer/docs/galeria/ruby5/inicio-1920.png"><img src="SurvivalServer/docs/galeria/ruby5/inicio-1920.png" width="88%" alt="Início do Survival Server Ruby 5 com atalhos e estado do servidor" /></a>
+  <a href="SurvivalServer/docs/galeria/ruby5/SurvivalServer-D-Painel.webp"><img src="SurvivalServer/docs/galeria/ruby5/SurvivalServer-D-Painel.webp" width="100%" alt="Survival Server Ruby 5 em computador e celular, com atalhos, modos de operação, login e aplicativos para a rede local" /></a>
 </p>
