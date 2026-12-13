@@ -13,7 +13,7 @@ Para relatar uma vulnerabilidade, use o canal privado do proprietário do reposi
 - O Core não recebe acesso ao socket dos containers. O coletor opcional usa credenciais do host e gera somente inventário minimizado. Mantenha a saída do coletor protegida contra escrita por usuários ou aplicativos comunitários.
 - As APIs novas reutilizam autenticação, origem, CSRF e autorização. A exclusão de uma conta revoga as permissões específicas da Ruby. Backups incluem hashes de senha e dados privados. Guarde os ZIPs em volume protegido.
 - Perfis de privacidade e offline bloqueiam consultas externas iniciadas pelo Hub. Firewalls, proxy, serviços externos e conexões que o próprio navegador abre a pedido do usuário seguem suas políticas específicas.
-- Consulte o [SDK](../docs/desenvolvimento/PLUGIN_SDK.md) e a [auditoria Ruby 5](../docs/portal/RUBY5.md) para o modelo de confiança e as limitações.
+- Consulte o [SDK](../SurvivalServer/docs/desenvolvimento/PLUGIN_SDK.md) e a [auditoria Ruby 5](../SurvivalServer/docs/portal/RUBY5.md) para o modelo de confiança e as limitações.
 
 ## Checklist de validação antes de release
 

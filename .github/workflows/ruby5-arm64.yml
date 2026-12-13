@@ -6,16 +6,19 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - '**.py'
-      - 'survival/requirements-visual.txt'
-      - 'deployment/**'
-      - 'sdk/**'
-      - 'static/**'
+      - 'SurvivalServer/**.py'
+      - 'SurvivalServer/survival/requirements-visual.txt'
+      - 'SurvivalServer/deployment/**'
+      - 'SurvivalServer/sdk/**'
+      - 'SurvivalServer/static/**'
       - '.github/workflows/ruby5-arm64.yml'
-      - 'deployment/iniciar_linux.sh'
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    working-directory: SurvivalServer
 
 jobs:
   linux-arm64:

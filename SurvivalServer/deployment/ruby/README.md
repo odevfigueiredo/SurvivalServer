@@ -61,7 +61,7 @@ O quadro de mensagens, checklist, estoque e cópias de favoritos ficam em `ruby-
 
 ## Verificação local
 
-A tela de teste da etapa 02 é gerada sob demanda. Na raiz do repositório, execute `python deployment/ruby/02-global/tests/build_fixture.py` para recriar `fixture.html` ao lado do gerador.
+A tela de teste da etapa 02 é gerada sob demanda. Na pasta `SurvivalServer/` do repositório, execute `python deployment/ruby/02-global/tests/build_fixture.py` para recriar `fixture.html` ao lado do gerador.
 
 ```bash
 python -m unittest discover -s tests -p `test_*.py`

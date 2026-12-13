@@ -1,6 +1,6 @@
 # Implantação do servidor
 
-O diretório `deployment/production/rootfs` contém modelos derivados da instalação. O renderizador grava um diretório novo para revisão. Ele inclui o Core e seus arquivos estáticos.
+Na raiz do repositório, execute `cd SurvivalServer`. O diretório `deployment/production/rootfs` contém modelos derivados da instalação. O renderizador grava um diretório novo para revisão. Ele inclui o Core e seus arquivos estáticos.
 
 ```bash
 cp deployment/production/config.example.json /tmp/survival-config.json

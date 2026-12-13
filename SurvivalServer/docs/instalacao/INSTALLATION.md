@@ -1,5 +1,9 @@
 # Instalação
 
+Se clonou o repositório ou baixou o código-fonte, entre na pasta [`SurvivalServer/`](../../) com `cd SurvivalServer`. Os comandos deste guia partem da pasta onde está `server.py`. Para os pacotes da [release](https://github.com/odevfigueiredo/SurvivalServer/releases/latest), siga o arquivo `COMO-INSTALAR.md` incluído.
+
+Se já usava uma cópia do repositório, confira o [caminho dos dados antes de atualizar](../operacao/UPGRADE.md).
+
 O Core requer Python 3.10+ e espaço para os arquivos gerenciados. Para testar, crie uma pasta vazia de dados em um disco com espaço disponível. No Windows, use `deployment/iniciar_windows.bat` ou Python no terminal. No Linux, use `bash deployment/iniciar_linux.sh` ou os comandos abaixo.
 
 ```bash

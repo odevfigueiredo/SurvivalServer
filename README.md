@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="static/ruby-icons/home.webp" width="76" alt="Survival Server" />
+  <img src="SurvivalServer/static/ruby-icons/home.webp" width="76" alt="Survival Server" />
 </p>
 
 <h1 align="center">Survival Server</h1>
@@ -8,9 +8,9 @@
 
 <p align="center">
   <a href="https://github.com/odevfigueiredo/SurvivalServer/releases/tag/v0.6.0">Versão 0.6.0</a> ·
-  <a href="docs/GUIA.md">Guia técnico</a> ·
-  <a href="docs/instalacao/INSTALLATION.md">Instalação</a> ·
-  <a href="docs/README.en.md">English</a>
+  <a href="SurvivalServer/docs/GUIA.md">Guia técnico</a> ·
+  <a href="SurvivalServer/docs/instalacao/INSTALLATION.md">Instalação</a> ·
+  <a href="SurvivalServer/docs/README.en.md">English</a>
 </p>
 
 <p align="center">
@@ -26,24 +26,27 @@
 <details>
 <summary><strong>Estrutura do projeto</strong></summary>
 
+A pasta [`SurvivalServer/`](SurvivalServer/) reúne o projeto. Entre nela com `cd SurvivalServer` para executar os comandos dos guias.
+
 | Caminho | Conteúdo |
 | --- | --- |
-| [`server.py`](server.py) | Inicialização do servidor e API |
-| [`survival/`](survival/) | Módulos Python, dependências e guias de exemplo |
-| [`static/`](static/) | Portal web, ícones e fundos |
-| [`android/`](android/) | Aplicativo Android |
-| [`deployment/`](deployment/) | Iniciadores para Windows e Linux, serviços e automações |
-| [`sdk/`](sdk/) | Ferramentas e exemplo de plugin |
-| [`tests/`](tests/) | Testes automatizados e captura de telas |
-| [`docs/`](docs/README.md) | Guias, histórico e [galeria](docs/galeria/README.md) |
-| [`.github/`](.github/) | Integração contínua, segurança e contribuição |
+| [`server.py`](SurvivalServer/server.py) | Inicialização do servidor e API |
+| [`survival/`](SurvivalServer/survival/) | Módulos Python, dependências e guias de exemplo |
+| [`static/`](SurvivalServer/static/) | Portal web, ícones e fundos |
+| [`android/`](SurvivalServer/android/) | Aplicativo Android |
+| [`deployment/`](SurvivalServer/deployment/) | Iniciadores para Windows e Linux, serviços e automações |
+| [`sdk/`](SurvivalServer/sdk/) | Ferramentas e exemplo de plugin |
+| [`tests/`](SurvivalServer/tests/) | Testes automatizados e captura de telas |
+| [`docs/`](SurvivalServer/docs/README.md) | Guias, histórico e [galeria](SurvivalServer/docs/galeria/README.md) |
+
+A pasta [`.github/`](.github/) fica na raiz e contém os testes automáticos e as orientações para contribuir.
 
 </details>
 
 > Use uma rede confiável. Mantenha cópias dos dados fora do disco principal.
 
-[Segurança](.github/SECURITY.md) · [Recuperação](docs/desenvolvimento/PRODUCTION_RECOVERY.md) · [Contribuição](.github/CONTRIBUTING.md)
+[Segurança](.github/SECURITY.md) · [Recuperação](SurvivalServer/docs/desenvolvimento/PRODUCTION_RECOVERY.md) · [Contribuição](.github/CONTRIBUTING.md)
 
 <p align="center">
-  <a href="docs/galeria/ruby5/inicio-1920.png"><img src="docs/galeria/ruby5/inicio-1920.png" width="88%" alt="Início do Survival Server Ruby 5 com atalhos e estado do servidor" /></a>
+  <a href="SurvivalServer/docs/galeria/ruby5/inicio-1920.png"><img src="SurvivalServer/docs/galeria/ruby5/inicio-1920.png" width="88%" alt="Início do Survival Server Ruby 5 com atalhos e estado do servidor" /></a>
 </p>

@@ -34,7 +34,7 @@ O ícone adaptativo do Android usa o mesmo desenho do portal sobre uma base rubi
 
 ## Gerar o APK
 
-Abra `android/` no Android Studio ou use o Gradle Wrapper com JDK 17 e Android SDK 36. Execute a partir de `android/`.
+Abra [`SurvivalServer/android/`](../../android/) no Android Studio ou use o Gradle Wrapper com JDK 17 e Android SDK 36. Execute a partir de `android/`.
 
 ```bash
 bash ./gradlew :app:assembleDebug

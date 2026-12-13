@@ -1,6 +1,6 @@
 # Galeria do Survival Server
 
-[Projeto](../../README.md) · [Guias](../README.md) · [Ruby 5](#ruby-5) · [Android](#android) · [Personalização](#personalização) · [Administração](#administração) · [Portal clássico](#portal-clássico)
+[Projeto](../../../README.md) · [Guias](../README.md) · [Ruby 5](#ruby-5) · [Android](#android) · [Personalização](#personalização) · [Administração](#administração) · [Portal clássico](#portal-clássico)
 
 As telas usam contas de demonstração. Selecione uma imagem para abri-la em tamanho original. Os links abaixo oferecem outras resoluções e versões para diferentes perfis.
 
@@ -69,4 +69,4 @@ O APK de depuração foi testado em um emulador Android 15. Veja o [guia de cone
 | Gestão | [Backups e inventário](classico/desktop/09-backups-e-inventario.png) · [Contas](classico/desktop/10-contas.png) · [Ajustes](classico/desktop/13-configuracoes.png) | [Conta](classico/mobile/13-configuracoes.png) · [Servidor](classico/mobile/14-configuracoes-servidor.png) |
 | Rede | [Acesso local](classico/desktop/12-acesso-local.png) | [Acesso local](classico/mobile/12-acesso-local.png) |
 
-[Voltar ao projeto](../../README.md) · [Como as capturas foram validadas](../desenvolvimento/RUBY5_VALIDACAO.md)
+[Voltar ao projeto](../../../README.md) · [Como as capturas foram validadas](../desenvolvimento/RUBY5_VALIDACAO.md)

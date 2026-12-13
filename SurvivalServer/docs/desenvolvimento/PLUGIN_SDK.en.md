@@ -2,7 +2,7 @@
 
 The v1 runtime loads declarative text pages. The Core works without plugins. Installing a page adds no processes or external runtime dependencies.
 
-Copy the [example](../../sdk/example/) into your project. Edit `manifest.in.json` with a stable ID, a `major.minor.patch` version, your name and the license you chose. Edit `page.json` to provide a title and up to 16 sections with `heading` and `text`. The renderer displays plain text. You can include `README.md` and `LICENSE.txt`.
+Start in the `SurvivalServer/` directory inside the repository. Copy the [example](../../sdk/example/) into your project. Edit `manifest.in.json` with a stable ID, a `major.minor.patch` version, your name and the license you chose. Edit `page.json` to provide a title and up to 16 sections with `heading` and `text`. The renderer displays plain text. You can include `README.md` and `LICENSE.txt`.
 
 ~~~sh
 python sdk/plugin.py pack sdk/example checklist.survivalplugin

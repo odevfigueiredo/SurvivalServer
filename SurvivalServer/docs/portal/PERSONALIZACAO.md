@@ -20,7 +20,7 @@ Abra **Ajustes → Aparência** e selecione Ruby, Curvas de nível, Floresta, No
 
 ## Habilitar o envio de arquivos
 
-Use o Python que executa o Core. Os comandos abaixo criam um ambiente local a partir da raiz do projeto. Os iniciadores usam esse ambiente quando ele existe. Para uma instalação offline, prepare os pacotes da plataforma e versão do Python em outro computador e instale com `--no-index --find-links <pasta>`.
+Use o Python que executa o Core. Os comandos abaixo criam um ambiente local dentro de `SurvivalServer/`, ao lado de `server.py`. Os iniciadores usam esse ambiente quando ele existe. Para uma instalação offline, prepare os pacotes da plataforma e versão do Python em outro computador e instale com `--no-index --find-links <pasta>`.
 
 ### Raspberry Pi OS e Linux
 

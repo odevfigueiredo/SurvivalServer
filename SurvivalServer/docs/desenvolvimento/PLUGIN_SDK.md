@@ -4,6 +4,8 @@ O Hub v1 carrega páginas de texto declarativas. Uma página instalada fica disp
 
 ## Crie seu primeiro pacote
 
+Comece na pasta `SurvivalServer/` do repositório.
+
 1. Copie [sdk/example](../../sdk/example/) para seu projeto.
 2. Edite `manifest.in.json` com um ID estável, autor, licença escolhida e versão no formato `1.2.3`. Declare a licença e, ao distribuir seu plugin, inclua o texto correspondente em `LICENSE.txt`.
 3. Edite `page.json` com um título e até 16 seções. Cada seção tem `heading` e `text`. O portal exibe texto simples e preserva as quebras de linha. Você também pode incluir `README.md`.

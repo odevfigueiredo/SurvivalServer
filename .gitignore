@@ -1,9 +1,8 @@
-
 # Dados da instalação, cópias e configurações locais
 __pycache__/
 *.py[cod]
-/dados_survival/
-/dados_survival.anterior_*/
+dados_survival/
+dados_survival.anterior_*/
 *.sqlite3
 *.sqlite3-*
 *.zip
@@ -15,39 +14,43 @@ __pycache__/
 .env
 .env.*
 !.env.example
-/deployment/external-config.local.json
+**/deployment/external-config.local.json
 
 # Recuperação local, credenciais e cópias de serviços
-/SurvivalServer-resgate*
+SurvivalServer-resgate*
 /rootfs/
-/inventario/
-/recovery-local/
-/deployment/production/config.local.json
-/deployment/production/rendered/
-/deployment/production/rootfs/**/publisher.json
+/SurvivalServer/rootfs/
+inventario/
+recovery-local/
+**/deployment/production/config.local.json
+**/deployment/production/rendered/
+**/deployment/production/rootfs/**/publisher.json
 *.tar.gz
 *.tgz
 *.rar
 *.bak
 *.p12
+*.jks
+*.keystore
+*.dpapi
 *.pfx
 *.crt
 *.db
 *.db-*
 
 # Notas de trabalho locais já existentes
-/docs/INTEGRACAO_SINAL_BACKUP.md
-/docs/MEMORIA_DO_PROJETO.md
-/docs/PROMPT_PARA_CODEX.md
+**/docs/INTEGRACAO_SINAL_BACKUP.md
+**/docs/MEMORIA_DO_PROJETO.md
+**/docs/PROMPT_PARA_CODEX.md
 
 # Ambiente opcional para envio de imagens
-/.venv/
+.venv/
 
 # Resultados descartáveis e material de acesso local
-/deployment/ruby/02-global/tests/fixture.html
-/testes_completos.txt
-/testes_v01.txt
-/dist/
+**/deployment/ruby/02-global/tests/fixture.html
+testes_completos.txt
+testes_v01.txt
+dist/
 .pytest_cache/
 .ssh/
 id_rsa

@@ -1,6 +1,6 @@
 # Survival Server · Guia técnico
 
-[← Apresentação](../README.md) · [English](GUIDE.md)
+[← Apresentação](../../README.md) · [English](GUIDE.md)
 
 A versão 0.6.0 inclui a [Ruby 5](portal/RUBY5.md) com atalhos personalizados, plugins e perfis de operação. Consulte o [índice de guias](README.md) para instalação, uso e manutenção.
 
@@ -52,7 +52,7 @@ Veja os [fluxos de dados e permissões](desenvolvimento/ARQUITETURA.md).
 
 ## Instalação e primeiro acesso
 
-Use Python **3.10+**. Para o Core, um computador capaz de executar Python e armazenamento suficiente para seus arquivos bastam. Para o servidor, use Linux com systemd e reserve espaço para mídias e backups. Um Raspberry Pi 4 com HD ou SSD externo é uma opção de implantação.
+Use Python **3.10+**. Se clonou o repositório, execute `cd SurvivalServer` na raiz para entrar na pasta de `server.py`. Para o Core, um computador capaz de executar Python e armazenamento suficiente para seus arquivos bastam. Para o servidor, use Linux com systemd e reserve espaço para mídias e backups. Um Raspberry Pi 4 com HD ou SSD externo é uma opção de implantação.
 
 ```bash
 python server.py init
@@ -88,7 +88,7 @@ A seção **Instalação ativa** mostra o estado de acesso, o armazenamento e as
 - **Arquivos e conhecimento.** Publique raízes Linux revisadas em modo somente leitura e reindexe. Instale o Kiwix para abrir enciclopédias do catálogo. [Armazenamento](instalacao/STORAGE.md).
 - **Mídia.** Acesse filmes pelo Jellyfin, música pelo Navidrome ou Swing Music e livros e quadrinhos pelo Kavita. [Serviços e limites](operacao/SERVICES.md).
 - **Família e monitoramento.** Use o plano original e a central Ruby 4.0 para comunicação e preparação. O ntfy pode avisar sobre mudanças no servidor ou novas mensagens sem publicar o conteúdo delas. [Ruby e alertas](portal/RUBY_EDITION.md) · [Automações](operacao/AUTOMATION.md).
-- **Proteção e manutenção.** Use uma rede confiável, mantenha cópias fora do disco principal e confirme a restauração em uma pasta separada. [Backup e restauração](operacao/BACKUP_RESTORE.md) · [Atualização e rollback](operacao/UPGRADE.md) · [Segurança](../.github/SECURITY.md).
+- **Proteção e manutenção.** Use uma rede confiável, mantenha cópias fora do disco principal e confirme a restauração em uma pasta separada. [Backup e restauração](operacao/BACKUP_RESTORE.md) · [Atualização e rollback](operacao/UPGRADE.md) · [Segurança](../../.github/SECURITY.md).
 - **Sem internet.** Prepare mídias, ZIM, instaladores e imagens Docker antes de desconectar. [Operação offline](operacao/OFFLINE_OPERATION.md) · [Solução de problemas](operacao/TROUBLESHOOTING.md).
 
 ## Capturas
@@ -106,6 +106,6 @@ python tests/capture_production.py docs/galeria/classico --channel msedge
 python tests/check_visual_settings.py --channel msedge --screenshots docs/galeria/classico
 ```
 
-[Contribuição](../.github/CONTRIBUTING.md) · [Histórico](CHANGELOG.md) · [Roadmap](desenvolvimento/ROADMAP.md).
+[Contribuição](../../.github/CONTRIBUTING.md) · [Histórico](CHANGELOG.md) · [Roadmap](desenvolvimento/ROADMAP.md).
 
 O repositório não declara uma licença geral. Os recursos de terceiros retêm suas licenças, incluindo o [gerador de QR MIT](../static/vendor/qrcode-LICENSE.txt) e as licenças dos projetos indicadas na [matriz de serviços](operacao/SERVICES.md).

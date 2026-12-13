@@ -73,7 +73,7 @@ O Core só aceita um inventário de containers com até 15 minutos. O arquivo em
 
 O [serviço](../../deployment/discovery/survival-discovery.service) publica somente o inventário filtrado. O [timer](../../deployment/discovery/survival-discovery.timer) executa a cada cinco minutos mesmo quando o painel está fechado. Instale apenas no host que executa o Docker. O exemplo usa o grupo `survival-server`. Ajuste `Group=` ao grupo do Core antes da instalação, confirme o caminho do socket e revise os arquivos. O coletor usa uma cópia do script controlada por root e roda separado do processo HTTP.
 
-A partir da raiz do projeto, em uma sessão administrativa autorizada, execute os comandos abaixo.
+A partir da pasta `SurvivalServer/`, em uma sessão administrativa autorizada, execute os comandos abaixo.
 
 ~~~sh
 sudo install -d -o root -g root -m 0755 /usr/local/lib/survival-discovery

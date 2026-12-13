@@ -20,7 +20,7 @@ A branch partiu de `ee735a4`, com `main` limpa e alinhada à referência local d
 
 ## Como testar e migrar
 
-1. Prepare uma pasta de dados independente. Em uma cópia do código da branch, execute `python server.py --data <pasta-de-laboratorio> init` e `python server.py --data <pasta-de-laboratorio> run`. A porta padrão é 8765 em loopback. Use `--port` caso já esteja ocupada.
+1. Prepare uma pasta de dados independente. Na pasta `SurvivalServer/` do repositório, execute `python server.py --data <pasta-de-laboratorio> init` e `python server.py --data <pasta-de-laboratorio> run`. A porta padrão é 8765 em loopback. Use `--port` caso já esteja ocupada.
 2. Entre, configure aparência, atalhos, modos e instale o pacote de exemplo seguindo o [SDK](../desenvolvimento/PLUGIN_SDK.md). Cadastro de atalhos e instalação por pacote funcionam sem internet.
 3. Antes de migrar uma instalação real, guarde a revisão atual e um ZIP consistente do Core. Preserve à parte as configurações locais, biblioteca externa, dados Ruby familiares, as unidades específicas da instalação e o cofre de backups. A recuperação do ZIP protege o banco do Core e objetos gerenciados. [Backup e restauração](../operacao/BACKUP_RESTORE.md) · [Central Ruby 5](../operacao/BACKUP_RUBY5.md).
 4. Renderize a árvore com `deployment/production/render.py` em uma pasta de staging. Revise o resultado e confira o usuário do serviço, seus caminhos graváveis, o proxy HTTPS e as permissões antes de qualquer implantação autorizada. Os scripts de instalação das versões históricas têm pré-condições próprias.

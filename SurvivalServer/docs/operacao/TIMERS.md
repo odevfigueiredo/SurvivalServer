@@ -18,7 +18,7 @@ Salvar uma agenda ativa reinicia o timer. Um prazo desde o boot que já passou o
 Por padrão, o portal consulta o systemd em modo de leitura. Para permitir alterações, use a unidade local opcional. Ela atende apenas pelo [socket Unix do systemd](https://man7.org/linux/man-pages/man5/systemd.socket.5.html) com permissão `0600` para o usuário dedicado do portal. Mantenha o processo web sem privilégios de root.
 
 1. Atualize o Core e os arquivos estáticos juntos, incluindo a pasta `survival/` com `ruby_timers.py`. Preserve o banco e a configuração local. Confira o [guia de implantação](../instalacao/SERVIDOR.md).
-2. Na raiz do projeto, prepare `deployment/production/config.local.json` a partir de `config.example.json` se ainda não existir. Defina os parâmetros da instalação. Confira se `SERVICE_USER` corresponde ao usuário retornado por `systemctl show -p User --value survival-server.service`. Uma resposta vazia ou `root` requer configurar o serviço com uma conta dedicada primeiro.
+2. Dentro de `SurvivalServer/`, prepare `deployment/production/config.local.json` a partir de `config.example.json` se ainda não existir. Defina os parâmetros da instalação. Confira se `SERVICE_USER` corresponde ao usuário retornado por `systemctl show -p User --value survival-server.service`. Uma resposta vazia ou `root` requer configurar o serviço com uma conta dedicada primeiro.
 3. Gere uma árvore temporária e confira o usuário do socket e o caminho do executável. Execute os blocos na mesma sessão.
 
 ```bash

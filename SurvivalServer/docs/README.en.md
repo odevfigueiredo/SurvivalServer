@@ -10,7 +10,7 @@
   <a href="https://github.com/odevfigueiredo/SurvivalServer/releases/tag/v0.6.0">Release 0.6.0</a> ·
   <a href="GUIDE.md">Technical guide</a> ·
   <a href="instalacao/INSTALLATION.md">Installation</a> ·
-  <a href="../README.md">Português</a>
+  <a href="../../README.md">Português</a>
 </p>
 
 <p align="center">
@@ -26,6 +26,8 @@
 <details>
 <summary><strong>Project structure</strong></summary>
 
+The project lives in [`SurvivalServer/`](../). Run `cd SurvivalServer` from the repository root before following the guides.
+
 | Path | Contents |
 | --- | --- |
 | [`server.py`](../server.py) | Server entry point and API |
@@ -36,13 +38,14 @@
 | [`sdk/`](../sdk/) | Plugin tools and example |
 | [`tests/`](../tests/) | Automated tests and screenshot scripts |
 | [`docs/`](README.md) | Guides, changelog and [gallery](galeria/README.md) |
-| [`.github/`](../.github/) | Continuous integration, security and contribution guidelines |
+
+The [`.github/`](../../.github/) folder at the repository root contains the test workflows and contribution guidelines.
 
 </details>
 
 > Use a trusted network. Keep independent backups off the primary drive.
 
-[Security](../.github/SECURITY.md) · [Recovery](desenvolvimento/PRODUCTION_RECOVERY.md) · [Contributing](../.github/CONTRIBUTING.md)
+[Security](../../.github/SECURITY.md) · [Recovery](desenvolvimento/PRODUCTION_RECOVERY.md) · [Contributing](../../.github/CONTRIBUTING.md)
 
 <p align="center">
   <a href="galeria/ruby5/inicio-1920.png"><img src="galeria/ruby5/inicio-1920.png" width="88%" alt="Ruby 5 home screen with shortcuts and server status" /></a>

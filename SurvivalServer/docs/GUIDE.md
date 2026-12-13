@@ -30,7 +30,7 @@ Administrators can enable a [scheduled local inventory](galeria/ruby5/agendament
 
 ## Start locally
 
-Python 3.10+ is sufficient for the managed library on Linux and Windows.
+Python 3.10+ is sufficient for the managed library on Linux and Windows. From the repository root, run `cd SurvivalServer` to enter the folder containing `server.py`.
 
 ```bash
 python server.py init
@@ -59,4 +59,4 @@ The Android app connects to the running server on your Wi-Fi or hotspot and uses
 | [Recovery and backup](operacao/BACKUP_RESTORE.md) | Managed ZIP, encrypted Restic and independent copies |
 | [Offline operation](operacao/OFFLINE_OPERATION.md) | Local networks, downloaded content and dependencies |
 
-Commands for development and screenshot regeneration are in [CONTRIBUTING.md](../.github/CONTRIBUTING.md). The screenshots show the recovered portal with demonstration data and masked addresses. A general license is not declared in the repository. Third-party components retain their licenses.
+Commands for development and screenshot regeneration are in [CONTRIBUTING.md](../../.github/CONTRIBUTING.md). The screenshots show the recovered portal with demonstration data and masked addresses. A general license is not declared in the repository. Third-party components retain their licenses.

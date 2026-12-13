@@ -5,14 +5,18 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - '**.py'
-      - 'survival/requirements-visual.txt'
-      - 'static/**'
-      - 'sdk/**'
+      - 'SurvivalServer/**.py'
+      - 'SurvivalServer/survival/requirements-visual.txt'
+      - 'SurvivalServer/static/**'
+      - 'SurvivalServer/sdk/**'
       - '.github/workflows/ruby5-web.yml'
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    working-directory: SurvivalServer
 
 jobs:
   browser:

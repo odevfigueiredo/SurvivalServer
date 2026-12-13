@@ -75,6 +75,8 @@ Nesse ensaio, a Ruby 5 usou menos memória residente e apresentou maior latênci
 
 ## Comandos de verificação
 
+Execute na pasta `SurvivalServer/` do repositório.
+
 ~~~sh
 python -m pip install -r survival/requirements-visual.txt playwright
 python -m unittest discover -s tests -p "test_*.py"

@@ -1,5 +1,7 @@
 # Survival Server — Guia de instalação e operação
 
+Se estiver usando o código-fonte do GitHub, abra a pasta `SurvivalServer/` dentro do repositório. Ela contém `server.py` e os iniciadores em `deployment/`. Os exemplos usam essa pasta como ponto de partida.
+
 ## O que é
 
 Servidor de biblioteca e arquivos para **rede local sem internet**, acessível pelo navegador de vários dispositivos. Não é um APK: o servidor roda em **Windows, Linux ou Raspberry Pi**, e os celulares usam o navegador Android/iOS conectado ao mesmo Wi-Fi local.
@@ -267,7 +269,7 @@ A partir da v0.4.1, o catálogo externo no **Linux** lista arquivos que já est�
 3. Garanta que a conta do serviço possa atravessar os diretórios e ler os arquivos publicados. Mantenha os arquivos de origem e sua edição sob outra conta. Conclua as cópias antes de indexar e antes de liberar a pasta para leitura pelo portal.
 4. Rode a varredura com os mesmos dados, configuração e usuário usados pelo serviço. Aguardar pelo menos 120 segundos desde a última alteração de conteúdo ou permissões evita que os arquivos recentes sejam ignorados. A primeira varredura lê cada arquivo elegível por inteiro. Varreduras seguintes recalculam o SHA-256 dos arquivos alterados.
 
-Exemplos a partir da raiz do projeto, com caminhos ilustrativos:
+Execute os exemplos na pasta de `server.py` e ajuste os caminhos à sua instalação.
 
 ```bash
 python3 server.py --data /var/lib/survivalserver/dados_survival --external-config /etc/survivalserver/external.json scan-external

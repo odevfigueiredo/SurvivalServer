@@ -6,8 +6,9 @@ import unittest
 from urllib.parse import unquote, urlsplit
 
 
-ROOT = Path(__file__).resolve().parents[1]
-DOCS = ROOT / "docs"
+APP = Path(__file__).resolve().parents[1]
+ROOT = APP.parent
+DOCS = APP / "docs"
 GALLERY = DOCS / "galeria"
 LINK = re.compile(r'''(?:\]\(|\b(?:src|href)=")([^"()\s]+)''')
 
