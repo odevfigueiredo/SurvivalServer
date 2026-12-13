@@ -17,13 +17,17 @@ final class ClientViews {
     static final int BORDER = Color.rgb(56, 53, 66);
     static final int TEXT = Color.rgb(248, 241, 245);
     static final int MUTED = Color.rgb(192, 185, 200);
-    static final int ACCENT = Color.rgb(255, 130, 153);
+    static final int ERROR = Color.rgb(255, 130, 153);
     static final int MINT = Color.rgb(137, 226, 185);
 
     private final Context context;
+    final int ruby;
+    final int onRuby;
 
     ClientViews(Context context) {
         this.context = context;
+        ruby = context.getColor(R.color.ruby);
+        onRuby = context.getColor(R.color.on_ruby);
     }
 
     int dp(float number) {
@@ -49,13 +53,13 @@ final class ClientViews {
     }
 
     TextView button(String text, boolean primary, Runnable action) {
-        TextView view = label(text, 15, primary ? BACKGROUND : TEXT, true);
+        TextView view = label(text, 15, primary ? onRuby : TEXT, true);
         view.setMinimumHeight(dp(52));
         view.setGravity(Gravity.CENTER);
         view.setPadding(dp(14), dp(7), dp(14), dp(7));
         view.setFocusable(true);
-        view.setBackground(new RippleDrawable(ColorStateList.valueOf(primary ? 0x38000000 : 0x35E892A7),
-                background(primary ? ACCENT : SURFACE, primary ? Color.TRANSPARENT : BORDER, 13), null));
+        view.setBackground(new RippleDrawable(ColorStateList.valueOf(0x29FFFFFF),
+                background(primary ? ruby : SURFACE, primary ? 0x80FAF3EA : BORDER, 13), null));
         view.setOnClickListener(v -> action.run());
         return view;
     }
@@ -67,7 +71,7 @@ final class ClientViews {
         button.setMinWidth(dp(48));
         button.setMinHeight(dp(48));
         button.setFocusable(true);
-        button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x35E892A7), null,
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x29FFFFFF), null,
                 background(Color.WHITE, Color.TRANSPARENT, 12)));
         button.setOnClickListener(v -> action.run());
         return button;

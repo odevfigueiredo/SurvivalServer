@@ -11,7 +11,7 @@ from playwright.sync_api import expect, sync_playwright
 
 from test_browser_smoke import local_page, core
 from sdk import plugin
-import ruby_hub as hub
+from survival import ruby_hub as hub
 
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "sdk" / "example"

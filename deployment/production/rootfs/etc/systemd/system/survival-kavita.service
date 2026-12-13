@@ -1,7 +1,7 @@
 
 [Unit]
 
-Description=Survival NAS - Kavita
+Description=Survival Server - Kavita
 
 Requires=docker.service
 

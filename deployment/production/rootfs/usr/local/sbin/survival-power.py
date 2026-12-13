@@ -37,7 +37,7 @@ callback = lgpio.callback(
     button_event
 )
 
-print("Survival NAS - Power Controller iniciado", flush=True)
+print("Survival server - Power Controller iniciado", flush=True)
 
 try:
     while True:

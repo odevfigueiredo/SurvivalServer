@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only NAS telemetry. No network calls except loopback TCP probes."""
+"""Read-only server telemetry. No network calls except loopback TCP probes."""
 import json, os, shutil, socket, subprocess, time, stat
 from pathlib import Path
 BASE = Path(os.environ.get("SURVIVAL_RUBY_NAS_ROOT", "/srv/survival"))

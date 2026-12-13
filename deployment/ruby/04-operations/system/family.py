@@ -9,7 +9,7 @@ from pathlib import Path
 CHECKS = (
     "Contatos salvos", "Pontos de encontro definidos", "Rotas reconhecidas",
     "Mochilas 72h prontas", "Água e alimentos conferidos", "Medicamentos conferidos",
-    "NAS testado sem internet", "Backup externo verificado",
+    "Servidor testado sem internet", "Backup externo verificado",
 )
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY, user TEXT, body TEXT, ts INTEGER);

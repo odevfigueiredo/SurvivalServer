@@ -18,7 +18,7 @@
   "TLS_KEY": "/etc/nginx/ssl/survival-nas.key",
   "NETDATA_AUTH_FILE": "/etc/nginx/survival-users",
   "HTTPS_HOSTS": [
-    "nas.example",
+    "servidor.example",
     "192.0.2.10"
   ],
   "LAN_CIDRS": [

@@ -4,7 +4,9 @@ deployment/*.sh text eol=lf
 deployment/*.sha256 text eol=lf
 deployment/ruby/**/*.sh text eol=lf
 
-# Scripts e templates do NAS precisam de finais LF em todas as plataformas.
+# Scripts e templates do Servidor precisam de finais LF em todas as plataformas.
+deployment/discovery/** text eol=lf
+deployment/iniciar_windows.bat text eol=crlf
 deployment/production/** text eol=lf
 android/gradlew text eol=lf
 android/gradlew.bat text eol=crlf

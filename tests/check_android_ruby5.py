@@ -1,4 +1,4 @@
-"""Validate the published client in a disposable Android emulator."""
+"""Validate the Android client in a disposable Android emulator."""
 import argparse
 import os
 from pathlib import Path
@@ -63,6 +63,8 @@ def check(args):
 
     def shot(name):
         if args.screenshots:
+            # Wait for the dock transition before recording the selected tab.
+            time.sleep(.45)
             raw = adb("exec-out", "screencap", "-p")
             if not raw.startswith(b"\x89PNG\r\n\x1a\n"):
                 raise ValueError("Captura inválida")
@@ -89,12 +91,17 @@ def check(args):
                 reverse_active = True
                 adb("shell", "pm", "clear", PACKAGE)
                 adb("shell", "am", "start", "-W", "-n", PACKAGE + "/.MainActivity")
-                touch(edit())
+                address = edit()
+                shot("android-conexao")
+                touch(address)
                 type_value("127.0.0.1:18765")
                 adb("shell", "input", "keyevent", "4")
                 touch(label("Conectar e entrar"))
                 touch(label("Usar HTTP"))
                 print("Conexão local confirmada", flush=True)
+                remember = label("Manter conectado neste dispositivo", starts=True)
+                shot("android-login")
+                touch(remember)
                 def fill(node, value):
                     touch(node)
                     adb("shell", "input", "keycombination", "KEYCODE_CTRL_LEFT", "KEYCODE_A")
@@ -104,6 +111,12 @@ def check(args):
                 fill(edit(password=True), PASSWORD)
                 adb("shell", "input", "keyevent", "4")
                 touch(label("Entrar no servidor", starts=True))
+                label("Acesso rápido")
+                # Persist the opt-in cookie and exercise WebView startup in another process.
+                adb("shell", "input", "keyevent", "KEYCODE_HOME")
+                time.sleep(1)
+                adb("shell", "am", "force-stop", PACKAGE)
+                adb("shell", "am", "start", "-W", "-n", PACKAGE + "/.MainActivity")
                 label("Acesso rápido")
                 shot("android-inicio")
                 for nav, heading, filename in [

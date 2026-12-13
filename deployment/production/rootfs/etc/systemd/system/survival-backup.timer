@@ -1,5 +1,5 @@
 [Unit]
-Description=Survival NAS - Backup semanal
+Description=Survival Server - Backup semanal
 
 [Timer]
 OnCalendar=Sun *-*-* 03:00:00

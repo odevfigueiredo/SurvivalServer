@@ -1,3 +1,4 @@
+import secrets
 import contextlib
 import json
 import sqlite3
@@ -6,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import ruby_discovery as discovery
+from survival import ruby_discovery as discovery
 
 
 def engine_fixture(port=8088, **kwargs):
@@ -25,6 +26,15 @@ def engine_fixture(port=8088, **kwargs):
 
 
 class DiscoveryParsingTests(unittest.TestCase):
+    def test_app_icons_match_products_without_matching_partial_names(self):
+        for key, label in discovery.APP_ICONS.items():
+            self.assertEqual(discovery.service_icon(label), key)
+            self.assertTrue((Path(__file__).resolve().parents[1] / "static/ruby-icons/services" / (key + ".svg")).is_file())
+        for name, icon in (("jellyfin.service", "jellyfin"), ("nas_file_browser_quantum_1", "filebrowser-quantum"),
+                           ("Kiwix-serve", "kiwix"), ("HomeAssistant", "home-assistant"),
+                           ("complex", ""), ("nextcloudish", "")):
+            self.assertEqual(discovery.service_icon(name), icon)
+
     def test_engine_proxy_distinguishes_bind_and_container_ports(self):
         nginx = """
         map $http_upgrade $example { default upgrade; }
@@ -40,11 +50,11 @@ class DiscoveryParsingTests(unittest.TestCase):
                          ("127.0.0.1", 8088, 5000, "loopback"))
         self.assertEqual((udp["port"], udp["protocol"], udp["scope"]), (None, "udp", "internal"))
         nginx_rows = discovery.parse_nginx(nginx, "survival-kavita.conf")
-        rows = discovery.reconcile_inventory(engines + nginx_rows, "nas.local")
+        rows = discovery.reconcile_inventory(engines + nginx_rows, "servidor.local")
         self.assertEqual(len(rows), 1)
         app = rows[0]
         self.assertEqual((app["url"], app["confidence"], app["icon"]),
-                         ("https://portal.local:8448/library", "high", "books"))
+                         ("https://portal.local:8448/library", "high", "kavita"))
         self.assertNotIn("não publicar", json.dumps(app))
         self.assertEqual(len(app["endpoints"]), 3)
         self.assertEqual(app["service_id"], discovery.parse_engine(
@@ -62,15 +72,15 @@ class DiscoveryParsingTests(unittest.TestCase):
             "server { listen 9443 ssl; location / { proxy_pass http://127.0.0.1:12345; } }",
             "proxy.conf",
         )
-        rows = discovery.reconcile_inventory(discovery.parse_engine([a, b, c]) + proxy, "nas.local")
+        rows = discovery.reconcile_inventory(discovery.parse_engine([a, b, c]) + proxy, "servidor.local")
         self.assertEqual(len(rows), 4)
-        self.assertEqual(rows[0]["url"], "https://nas.local:12345/")
+        self.assertEqual(rows[0]["url"], "https://servidor.local:12345/")
         self.assertEqual(rows[1]["url"], "")
         self.assertEqual(rows[2]["url"], "")
         self.assertTrue(rows[0]["conflict"])
         self.assertTrue(rows[1]["conflict"])
         self.assertNotIn("conflict", rows[2])
-        self.assertEqual(rows[3]["url"], "https://nas.local:9443/")
+        self.assertEqual(rows[3]["url"], "https://servidor.local:9443/")
 
     def test_nginx_ignore_regex_and_keep_static_site(self):
         data = """
@@ -100,7 +110,7 @@ class DiscoveryParsingTests(unittest.TestCase):
 
     def test_explicit_url_contract(self):
         for invalid in ("", "file:///home", "//host/", "http://user:password@box/",
-                        "https://nas.local/?secret=example", "https://box:0/", "https://box:99999/",
+                        "https://servidor.local/?secret=example", "https://box:0/", "https://box:99999/",
                         "http://127.000.0.1/", "http://0x7f000001/", "http://host\\path",
                         "https://box/\n", "https://bad%2elocal/"):
             with self.subTest(invalid=invalid):
@@ -124,8 +134,8 @@ class DiscoveryParsingTests(unittest.TestCase):
         self.assertEqual(rows[0]["endpoints"][1]["port"], None)
         self.assertNotIn("SECRET", json.dumps(rows))
 
-    def test_non_linux_does_not_open_host_resources(self):
-        with mock.patch.object(discovery.sys, "platform", "win32"), \
+    def test_unsupported_platform_does_not_open_host_resources(self):
+        with mock.patch.object(discovery.sys, "platform", "darwin"), \
                 mock.patch.object(discovery, "_command") as command:
             services, sources = discovery.collect("localhost")
         self.assertEqual(services, [])
@@ -153,10 +163,10 @@ class AppRegistryTests(unittest.TestCase):
         with self.con:
             return discovery.handle(self.data, self.con, user, user == "admin", action, body or {})
 
-    def scan(self, url="http://nas.local:8080/"):
+    def scan(self, url="http://servidor.local:8080/"):
         rows = discovery.parse_engine([engine_fixture(Labels={"survival.url": url})])
         with mock.patch.object(discovery, "collect", return_value=(rows, [{"name": "docker", "status": "available"}])):
-            return self.call("scan", {"host": "nas.local"})
+            return self.call("scan", {"host": "servidor.local"})
 
     def test_register_clear_and_duplicate(self):
         a = self.call("save", {"name": "As minhas notas", "url": "http://host.local/notas",
@@ -188,16 +198,16 @@ class AppRegistryTests(unittest.TestCase):
         entity = self.scan()["proposals"][0]
         service = entity["service_id"]
         approved = self.call("save", {"service_id": service, "name": "Livros da família",
-                                      "url": "https://livros.nas.local/"})
+                                      "url": "https://livros.servidor.local/"})
         identifier = approved["id"]
         self.assertEqual(self.scan()["proposals"], [])
-        moved = self.scan("http://nas.local:8081/")
-        self.assertEqual(moved["apps"][0]["url"], "https://livros.nas.local/")
+        moved = self.scan("http://servidor.local:8081/")
+        self.assertEqual(moved["apps"][0]["url"], "https://livros.servidor.local/")
         self.assertEqual(moved["apps"][0]["name"], "Livros da família")
         self.assertEqual(moved["proposals"][0]["id"], identifier)
-        self.assertEqual(moved["proposals"][0]["url"], "http://nas.local:8081/")
+        self.assertEqual(moved["proposals"][0]["url"], "http://servidor.local:8081/")
         self.assertEqual(self.call("remove", {"id": identifier})["apps"], [])
-        self.assertEqual(self.scan("http://nas.local:8082/")["proposals"], [])
+        self.assertEqual(self.scan("http://servidor.local:8082/")["proposals"], [])
         self.assertTrue(self.call("snapshot")["inventory"][0]["ignored"])
         self.assertEqual(len(self.call("unignore", {"service_id": service})["proposals"]), 1)
 
@@ -216,7 +226,7 @@ class AppRegistryTests(unittest.TestCase):
         self.assertEqual(self.call("unignore", {"service_id": service})["proposals"][0]["service_id"], service)
 
     def test_manual_url_duplication_is_suggested_only_once(self):
-        self.call("save", {"name": "Intranet", "url": "http://nas.local:8080/"})
+        self.call("save", {"name": "Intranet", "url": "http://servidor.local:8080/"})
         self.assertEqual(self.scan()["proposals"], [])
         self.assertEqual(len(self.call("snapshot")["inventory"]), 1)
 
@@ -238,7 +248,7 @@ class DiscoveryApiTests(unittest.TestCase):
         import server
         from test_management import ApiClient
 
-        password = "Senha!Teste123"
+        password = secrets.token_urlsafe(20)
         with tempfile.TemporaryDirectory() as name:
             data = Path(name) / "dados"
             server.ensure_db(data)

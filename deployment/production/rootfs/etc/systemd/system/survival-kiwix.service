@@ -1,7 +1,7 @@
 
 [Unit]
 
-Description=Survival NAS - Kiwix Offline
+Description=Survival Server - Kiwix Offline
 
 RequiresMountsFor=@NAS_ROOT@
 

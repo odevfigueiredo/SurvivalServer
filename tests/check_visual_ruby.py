@@ -1,4 +1,5 @@
 """Visual test and privacy-safe screenshots of the Ruby 4.0 portal."""
+import secrets
 import argparse
 import io
 import json
@@ -14,13 +15,13 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import ruby_family
+from survival import ruby_family
 import server
 
 GIB = 1024**3
 USER = "admin-demo"
 READER = "familia-demo"
-PASSWORD = "R4 teste descartavel 27"
+PASSWORD = secrets.token_urlsafe(20)
 FAKE_IP = "192.0.2.44"
 MASK = (
     ".network-address-value, .network-qr-image, .network-qr, "

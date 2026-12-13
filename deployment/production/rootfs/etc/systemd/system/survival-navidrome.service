@@ -1,5 +1,5 @@
 [Unit]
-Description=Survival NAS - Navidrome Music Server
+Description=Survival Server - Navidrome Music Server
 After=network-online.target @MOUNT_UNIT@
 Wants=network-online.target
 RequiresMountsFor=@NAS_ROOT@

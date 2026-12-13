@@ -63,7 +63,7 @@ def prepare(stage, source, output):
     copies = {}
     if stage == 1:
         if 'APP_VERSION = "0.4.2"' not in server:
-            raise ValueError("A Ruby Edition requer a base NAS 0.4.2")
+            raise ValueError("A Ruby Edition requer a base do servidor 0.4.2")
         if (assets / "ruby.js").exists() and "RUBY-GLOBAL-" in read(assets / "ruby.js"):
             raise ValueError("A base já contém uma atualização Global")
         icons = sorted((package / "web/icons").glob("*.webp"))

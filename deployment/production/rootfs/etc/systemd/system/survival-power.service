@@ -1,5 +1,5 @@
 [Unit]
-Description=Survival NAS - Argon Power Controller
+Description=Survival Server - Argon Power Controller
 After=systemd-modules-load.service
 
 [Service]

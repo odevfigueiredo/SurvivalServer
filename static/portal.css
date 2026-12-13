@@ -156,7 +156,7 @@
   .sidebar, .category-card { transition: none; }
 }
 
-/* Survival NAS central and visual library, local assets only. */
+/* Survival Server central and visual library, local assets only. */
 .nas-service-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:13px}
 .nas-service-card {display:flex;flex-direction:column;align-items:flex-start;min-width:0;gap:10px;background:var(--panel);border:1px solid var(--border);border-radius:13px;padding:16px}
 .nas-service-card:hover {border-color:#855b4a}

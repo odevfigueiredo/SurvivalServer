@@ -71,7 +71,7 @@ def changes(old,cur):
             title,body={'ops_stale':('Monitoramento indisponível','Coleta operacional Ruby4 atrasada.'),'tele_stale':('Telemetria indisponível','Coleta Ruby3 atrasada.'),'smart_unknown':('SMART indisponível','Não foi possível confirmar a saúde SMART. Não indica por si só falha física.'),'hot':('Temperatura elevada','CPU atingiu 75 °C ou mais.')}[k]
             out.append((k,'survival-admin',title,body,4 if k=='hot' else 3))
         elif not cur[k] and old.get(k): out.append((k,'survival-admin','Monitoramento normalizado',{'ops_stale':'Coleta operacional restabelecida.','tele_stale':'Telemetria restabelecida.','smart_unknown':'Leitura SMART novamente disponível.','hot':'CPU abaixo de 75 °C.'}[k],3))
-    for k,label in [('alerts','Alertas do NAS'),('closed','Portas dos serviços')]:
+    for k,label in [('alerts','Alertas do Servidor'),('closed','Portas dos serviços')]:
         if k not in cur:continue
         a=set(old.get(k,[]));b=set(cur[k]); new=b-a; cleared=a-b
         # CPU high separately; suppress duplicate text from Ruby4.
@@ -103,7 +103,7 @@ def main():
 if __name__=='__main__':
     if sys.argv[1:]==['--test']:
         for topic in ('survival-admin','survival-familia'):
-            publish(topic,'Teste do Survival NAS','Notificação de teste solicitada pelo administrador.',3)
+            publish(topic,'Teste do Survival Server','Notificação de teste solicitada pelo administrador.',3)
         print('Teste publicado nos dois canais.')
     elif not sys.argv[1:]:main()
     else:raise SystemExit('Use sem argumentos ou --test')

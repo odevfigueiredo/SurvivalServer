@@ -19,6 +19,7 @@ import secrets
 import shutil
 import socket
 import sqlite3
+import subprocess
 import sys
 import tempfile
 import threading
@@ -31,25 +32,43 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import external_library as ext
-from preview import PdfPreviews, PreviewError
-
-import ruby_backup
-import ruby_discovery
-import ruby_hub
-import ruby_modes
+from survival import ruby_backup, ruby_discovery
+from survival import external_library as ext
+from survival import ruby_hub, ruby_media, ruby_modes, ruby_timers
+from survival.preview import PdfPreviews, PreviewError
 
 APP_VERSION = "0.5.0"
 ROOT = Path(__file__).resolve().parent
 DEFAULT_DATA = ROOT / "dados_survival"
 STATIC_TYPES = {
+    **{f"ruby-icons/services/{key}.svg": "image/svg+xml" for key in ruby_discovery.APP_ICONS},
+    **{f"ruby-icons/services/{key.removeprefix('original-')}.webp": "image/webp"
+       for key in ruby_discovery.REFERENCE_ICONS},
+    "brand/survival-server.svg": "image/svg+xml",
+    "brand/simbolo.svg": "image/svg+xml",
+    "brand/survival-server.png": "image/png",
+    "brand/simbolo.png": "image/png",
     # RUBY-ASSETS: start
     "ruby.css": "text/css; charset=utf-8",
     "ruby.js": "application/javascript; charset=utf-8",
+    "ruby-icons/terminal.webp": "image/webp",
+    "ruby-icons/cloud.webp": "image/webp",
+    "ruby-icons/camera.webp": "image/webp",
+    "ruby-icons/bell.webp": "image/webp",
+    "ruby-icons/router.webp": "image/webp",
+    "ruby-icons/shield.webp": "image/webp",
+    "ruby-icons/drive.webp": "image/webp",
+    "ruby-icons/heart.webp": "image/webp",
+    "ruby-icons/globe.webp": "image/webp",
+    "ruby-icons/apps.webp": "image/webp",
+    "ruby-icons/plugins.webp": "image/webp",
+    "ruby-icons/modes.webp": "image/webp",
     "ruby-icons/backup.webp": "image/webp",
     "ruby-icons/books.webp": "image/webp",
     "ruby-icons/containers.webp": "image/webp",
     "ruby-icons/files.webp": "image/webp",
+    "ruby-icons/cabin.svg": "image/svg+xml",
+    "ruby-timers.js": "application/javascript; charset=utf-8",
     "ruby-icons/home.webp": "image/webp",
     "ruby-icons/knowledge.webp": "image/webp",
     "ruby-icons/maps.webp": "image/webp",
@@ -77,6 +96,10 @@ STATIC_TYPES = {
     "settings.css": "text/css; charset=utf-8",
     "vendor/ruby5-icons.svg": "image/svg+xml",
     "vendor/qrcode.js": "application/javascript; charset=utf-8",
+    "images/ruby-wallpaper-pine.webp": "image/webp",
+    "images/ruby-wallpaper-nocturne.webp": "image/webp",
+    "images/ruby-wallpaper-dunes.webp": "image/webp",
+    "images/ruby-wallpaper.webp": "image/webp",
     "images/network-hero.webp": "image/webp",
 }
 PBKDF2_ROUNDS = 350_000
@@ -278,6 +301,7 @@ def ensure_db(data: Path):
         ruby_modes.init_db(con)
         ruby_hub.init_db(con)
         ruby_discovery.init_db(con)
+        ruby_media.init_db(con)
         con.commit()
 
 
@@ -729,7 +753,63 @@ def https_origin(url):
 
 
 
+class DiscoveryWorker(threading.Thread):
+    """One event-driven loop per Core. Disabled and paused modes sleep until notified."""
+
+    def __init__(self, server):
+        super().__init__(name="ruby-discovery", daemon=True)
+        self.server = server
+        self.wake = threading.Event()
+        self.stopping = threading.Event()
+
+    def close(self):
+        self.stopping.set()
+        self.wake.set()
+        self.join()
+
+    def tick(self, con):
+        settings = ruby_discovery.policy(con)
+        if not settings["enabled"] or not ruby_modes.current(con)["allow_heavy_tasks"]:
+            return None
+        delay = settings["next_due"] - time.time()
+        if delay > 0:
+            return min(delay, settings["interval_seconds"])
+        if ruby_discovery.SCAN_LOCK.locked():
+            return 5
+        addresses = ruby_discovery.interface_addresses(local_ipv4_addresses)
+        host = self.server.server_address[0]
+        if self.server.public_urls:
+            host = urllib.parse.urlsplit(self.server.public_urls[0]).hostname
+        elif host == "0.0.0.0":
+            host = addresses[0] if addresses else ""
+
+        def allowed():
+            return (not self.stopping.is_set() and ruby_discovery.policy(con)["enabled"]
+                    and ruby_modes.current(con)["allow_heavy_tasks"])
+
+        try:
+            ruby_discovery.refresh(con, host, addresses, allowed=allowed)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError):
+            con.rollback()
+            if allowed():
+                con.execute("UPDATE ruby_discovery_policy SET last_attempt=?,failed=1", (int(time.time()),))
+        return settings["interval_seconds"]
+
+    def run(self):
+        while True:
+            self.wake.clear()
+            if self.stopping.is_set():
+                return
+            try:
+                with contextlib.closing(connect(self.server.data_dir)) as con, con:
+                    delay = self.tick(con)
+            except sqlite3.Error:
+                delay = 60
+            self.wake.wait(delay)
+
+
 class SurvivalHTTPServer(ThreadingHTTPServer):
+    request_queue_size = 32  # The portal loads a grid of independent local icons.
     daemon_threads = False
     allow_reuse_address = True
 
@@ -755,8 +835,12 @@ class SurvivalHTTPServer(ThreadingHTTPServer):
             self.ruby_telemetry = ruby_modes.KernelTelemetry()
             super().__init__(address, SurvivalHandler)
             self._storage = startup.pop_all()
+        self.discovery = DiscoveryWorker(self)
+        self.discovery.start()
 
     def server_close(self):
+        if hasattr(self, "discovery"):
+            self.discovery.close()
         try:
             super().server_close()
         finally:
@@ -773,6 +857,8 @@ class SurvivalHandler(BaseHTTPRequestHandler):
             code = code.value
         method = getattr(self, "command", None) or "-"
         path = getattr(self, "path", "-").partition("?")[0]
+        if path.startswith("/api/v1/media/image/"):
+            path = "/api/v1/media/image"
         self.log_message('"%s %s %s" %s %s', method, path, self.request_version, code, size)
 
 
@@ -825,6 +911,20 @@ class SurvivalHandler(BaseHTTPRequestHandler):
     def _error(self, code, msg):
         self.close_connection = True
         self._json(code, {"error": msg})
+        if code == 413:
+            # On Windows, closing a socket with unread upload data can reset the
+            # connection before the client sees the 413. Finish the response first,
+            # then discard a bounded amount of in-flight data without storing it.
+            with contextlib.suppress(OSError, ValueError):
+                self.connection.shutdown(socket.SHUT_WR)
+                remaining = min(int(self.headers.get("Content-Length", "0")), 4 * 1024**2)
+                deadline = time.monotonic() + 0.2
+                while remaining > 0 and time.monotonic() < deadline:
+                    self.connection.settimeout(0.05)
+                    chunk = self.rfile.read1(min(65536, remaining))
+                    if not chunk:
+                        break
+                    remaining -= len(chunk)
 
     def _host_valid(self):
         host = self.headers.get("Host", "")
@@ -987,7 +1087,7 @@ class SurvivalHandler(BaseHTTPRequestHandler):
             return self._json(200, data)
         pin_download = method == "GET" and path == "/api/ruby4-family/pin/download"
         if pin_download or (path == "/api/ruby4-family" and method in ("GET", "POST")):
-            from ruby_family import apply
+            from survival.ruby_family import apply
 
             with contextlib.closing(connect(self.server.data_dir)) as accounts:
                 accounts.execute("BEGIN")
@@ -1116,8 +1216,69 @@ class SurvivalHandler(BaseHTTPRequestHandler):
                 return self._json(200, {"ok": True})
         raise ApiError(404, "Recurso nao encontrado")
 
+    def _visible_shortcuts(self, con, session):
+        admin = session["role"] == "admin"
+        ids = {row[0] for row in con.execute("""SELECT id FROM ruby_apps a WHERE ? OR NOT restricted
+            OR EXISTS (SELECT 1 FROM ruby_app_acl WHERE app_id=a.id AND username=?)""",
+            (admin, session["username"]))}
+        settings, _ = portal_settings(con, self.server.upload_limit // 1024**2)
+        ports = {8445, 8446, 8448, 8450, 8452, 8454}
+        if admin:
+            ports.update({8443, 8444, 8447, 8449, 8451, 9090})
+        ids.update(f"legacy-{p}" for p in ports.difference(settings["hidden_service_ports"]))
+        ids.update({"core-library", "core-emergency", "core-guide", "core-services", "core-apps"})
+        return ids
+
+    def _media(self, method, path):
+        read = method == "GET"
+        session = self._session(csrf=not read)
+        user = session["username"]
+        action = path.removeprefix("/api/v1/media/") if path != "/api/v1/media" else "snapshot"
+        with contextlib.closing(connect(self.server.data_dir)) as con, con:
+            visible = self._visible_shortcuts(con, session)
+            if read and action.startswith("image/"):
+                parts = action.split("/")
+                if len(parts) != 3 or parts[1] not in visible | {"wallpaper"} or not ruby_media.DIGEST.fullmatch(parts[2]):
+                    raise ApiError(404, "Imagem não encontrada.")
+                content = ruby_media.read(con, user, parts[1], parts[2])
+                if content is None:
+                    raise ApiError(404, "Imagem não encontrada.")
+                self._headers(200, "image/webp", len(content),
+                              {"Vary": "Cookie", "Cross-Origin-Resource-Policy": "same-origin"})
+                self.wfile.write(content)
+                return
+            if read and action == "snapshot":
+                return self._json(200, ruby_media.snapshot(con, user, visible))
+            if method != "POST":
+                raise ApiError(405, "Método não permitido")
+            body = self._body_json(ruby_media.MAX_JSON)
+            try:
+                slot = ruby_media.validate_action(action, body)
+                if slot not in visible | {"wallpaper"}:
+                    raise ApiError(404, "Atalho não encontrado.")
+                kind = "wallpaper" if slot == "wallpaper" else "icon"
+                content = ruby_media.prepare_image(body["bundle"], kind) if "bundle" in body else None
+                # Decode outside the write lock and check access again before committing.
+                con.execute("BEGIN IMMEDIATE")
+                session = self._session(csrf=True, connection=con)
+                visible = self._visible_shortcuts(con, session)
+                if slot not in visible | {"wallpaper"}:
+                    raise ApiError(404, "Atalho não encontrado.")
+                ruby_media.apply(con, user, action, slot, body, content)
+                if kind == "wallpaper":
+                    prefs = ruby_modes.preferences(con, user, "snapshot", {})
+                    if content or prefs["wallpaper"] == "personal":
+                        prefs["wallpaper"] = "personal" if content else "plain"
+                        ruby_modes.preferences(con, user, "save", prefs)
+                result = ruby_media.snapshot(con, user, visible)
+            except ValueError as exc:
+                raise ApiError(400, str(exc)) from exc
+        return self._json(200, result)
+
     def _ruby5(self, method, path):
-        match = re.fullmatch(r"/api/v1/(dashboard|appearance|profiles|apps|hub|backup|activity|diagnostics)(?:/([a-z_]+))?", path)
+        if path == "/api/v1/media" or path.startswith("/api/v1/media/"):
+            return self._media(method, path)
+        match = re.fullmatch(r"/api/v1/(dashboard|appearance|profiles|apps|hub|backup|activity|diagnostics|timers)(?:/([a-z_]+))?", path)
         if not match:
             raise ApiError(404, "Rota Ruby desconhecida")
         area, action = match[1], match[2] or "snapshot"
@@ -1126,7 +1287,7 @@ class SurvivalHandler(BaseHTTPRequestHandler):
         if method != ("GET" if read else "POST"):
             raise ApiError(405, "Método não permitido")
         admin_only = (
-            area in ("backup", "activity", "diagnostics")
+            area in ("backup", "activity", "diagnostics", "timers")
             or (area == "hub" and action != "pages")
             or (area == "profiles" and not read)
             or (area == "apps" and action not in ("snapshot", "favorite", "hide"))
@@ -1134,6 +1295,21 @@ class SurvivalHandler(BaseHTTPRequestHandler):
         session = self._session(admin=admin_only, csrf=not read)
         data = self.server.data_dir
         username, admin = session["username"], session["role"] == "admin"
+        if area == "timers":
+            if read:
+                return self._json(200, ruby_timers.snapshot())
+            body = self._body_json(4096)
+            try:
+                ruby_timers.request_change(action, body)
+            except ruby_timers.Conflict as exc:
+                raise ApiError(409, str(exc)) from exc
+            except ValueError as exc:
+                raise ApiError(400, str(exc)) from exc
+            except ruby_timers.Unavailable as exc:
+                audit(data, username, "timer_failed", action + " " + body["unit"])
+                raise ApiError(503, str(exc)) from exc
+            audit(data, username, "timer_" + action, body["unit"])
+            return self._json(200, {"ok": True})
         if area == "activity" and read:
             return self._json(200, {"events": audit_recent(data)})
         limit = 3 * 1024 * 1024 if area in ("hub", "backup") else MAX_JSON
@@ -1164,6 +1340,10 @@ class SurvivalHandler(BaseHTTPRequestHandler):
                         "core_backup_configured": bool(os.environ.get("SURVIVAL_CORE_BACKUP_VAULT")),
                     }
                 elif area == "appearance":
+                    if action == "save" and body.get("wallpaper") == "personal" and not con.execute(
+                        "SELECT 1 FROM ruby_user_art WHERE username=? AND slot='wallpaper'", (username,)
+                    ).fetchone():
+                        raise ValueError("Envie primeiro a imagem de fundo.")
                     result = ruby_modes.preferences(con, username, action, body)
                 elif area == "profiles":
                     result = ruby_modes.profiles(con, username, action, body)
@@ -1172,8 +1352,11 @@ class SurvivalHandler(BaseHTTPRequestHandler):
                         if not ruby_modes.current(con)["allow_heavy_tasks"]:
                             raise ApiError(409, "Descoberta pausada pelo modo ativo")
                         origin = self._proxy_origin() if self.server.public_urls else "//" + self.headers["Host"]
-                        body = {"host": urllib.parse.urlsplit(origin).hostname or ""}
+                        body = {"host": urllib.parse.urlsplit(origin).hostname or "",
+                                "addresses": ruby_discovery.interface_addresses(local_ipv4_addresses)}
                     result = ruby_discovery.handle(data, con, username, admin, action, body)
+                    if admin:
+                        result["policy"]["paused"] = not ruby_modes.current(con)["allow_heavy_tasks"]
                 elif area == "hub":
                     if action == "review" and "url" in body and not ruby_modes.current(con)["allow_plugin_downloads"]:
                         raise ApiError(409, "O modo ativo permite instalar plugins apenas por pacote local")
@@ -1189,6 +1372,8 @@ class SurvivalHandler(BaseHTTPRequestHandler):
                     raise ApiError(404, "Ação Ruby desconhecida")
         except ValueError as exc:
             raise ApiError(400, str(exc)) from exc
+        if not read and (area == "profiles" or (area == "apps" and action in ("policy", "scan"))):
+            self.server.discovery.wake.set()
         headers = ({"Content-Disposition": 'attachment; filename="survival-diagnostico.json"'}
                    if area == "diagnostics" else None)
         return self._json(200, result, headers)
@@ -1205,6 +1390,10 @@ class SurvivalHandler(BaseHTTPRequestHandler):
         if self.server.login_limiter.is_blocked(ip):
             raise ApiError(429, "Muitas tentativas. Aguarde cinco minutos")
         obj = self._body_json()
+        # Older API clients already expect the configured lifetime in Max-Age.
+        remember = obj.get("remember", True)
+        if type(remember) is not bool:
+            raise ApiError(400, "Preferência de sessão inválida")
         token = secrets.token_urlsafe(32)
         csrf = secrets.token_urlsafe(32)
         with contextlib.closing(connect(self.server.data_dir)) as con, con:
@@ -1228,7 +1417,9 @@ class SurvivalHandler(BaseHTTPRequestHandler):
                 raise ApiError(401, "Usuario ou senha incorretos")
             record_audit(con, user["username"], "login", "successful")
         self.server.login_limiter.clear(ip)
-        cookie = f"survival_session={token}; HttpOnly; SameSite=Strict; Path=/; Max-Age={duration}"
+        cookie = f"survival_session={token}; HttpOnly; SameSite=Strict; Path=/"
+        if remember:
+            cookie += f"; Max-Age={duration}"
         return self._json(200, {"username": user["username"], "role": user["role"]}, {"Set-Cookie": cookie})
 
     def _settings(self, method):
@@ -1618,7 +1809,7 @@ def run_command(p, args, data):
         if reader_pw is not None:
             add_user(data, "familia", reader_pw, "leitor")
         if not args.vazio:
-            for example in sorted((ROOT / "exemplos").glob("*.md")):
+            for example in sorted((ROOT / "survival" / "exemplos").glob("*.md")):
                 import_file(data, example, "Guias", "Guia inicial editavel de preparacao")
         print(f"\nPronto. Dados em: {data}\nPara iniciar: python server.py run --lan\n")
     else:

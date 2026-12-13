@@ -1,7 +1,7 @@
 
 [Unit]
 
-Description=Survival NAS - FileBrowser Quantum
+Description=Survival Server - FileBrowser Quantum
 
 Requires=docker.service
 

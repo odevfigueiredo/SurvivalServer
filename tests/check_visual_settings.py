@@ -1,4 +1,5 @@
 """Exercita e fotografa as configurações com contas e acervo de demonstração."""
+import secrets
 import argparse
 import re
 import threading
@@ -10,6 +11,9 @@ from playwright.sync_api import expect, sync_playwright
 
 from check_visual_ruby import MASK, READER, USER, PASSWORD, seed, server
 from test_browser_smoke import local_page
+
+
+UPDATED_PASSWORD = secrets.token_urlsafe(20)
 
 
 def login(page, origin, username, *, password=PASSWORD, fragment=""):
@@ -147,15 +151,15 @@ def check_reader(browser, origin, output):
 
         password = page.locator("#changeOwnPassword")
         password.locator("#currentPassword").fill("Senha atual inválida de teste")
-        password.locator("#newOwnPassword").fill("Nova senha descartável 39")
+        password.locator("#newOwnPassword").fill(UPDATED_PASSWORD)
         submit(page, "#changeOwnPassword")
         expect(page.locator("#passwordStatus")).to_contain_text(re.compile("senha atual", re.I))
         password.locator("#currentPassword").fill(PASSWORD)
-        password.locator("#newOwnPassword").fill("Nova senha descartável 39")
+        password.locator("#newOwnPassword").fill(UPDATED_PASSWORD)
         submit(page, "#changeOwnPassword")
         expect(page.locator("#loginScreen")).to_be_visible()
         expect(page.locator("#loginNotice")).to_be_visible()
-        login(page, origin, READER, password="Nova senha descartável 39")
+        login(page, origin, READER, password=UPDATED_PASSWORD)
         expect(page.locator("#page-library")).to_be_visible()
 
 

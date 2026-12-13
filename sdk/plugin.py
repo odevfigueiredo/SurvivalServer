@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import ruby_hub as hub
+from survival import ruby_hub as hub
 
 
 def read(path, limit):

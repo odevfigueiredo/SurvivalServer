@@ -18,7 +18,7 @@ from pathlib import Path
 import sys
 import server
 
-db, password = Path(sys.argv[1]), sys.argv[2]
+db, password = Path(sys.argv[1]), sys.stdin.readline().strip()
 server.ensure_db(db)
 server.add_user(db, "familia", password)
 with contextlib.closing(server.connect(db)) as con, con:
@@ -38,10 +38,12 @@ def benchmark(label, checkout):
     password = secrets.token_urlsafe(20)
     with tempfile.TemporaryDirectory(prefix="ruby5-bench-") as storage:
         with subprocess.Popen(
-            [sys.executable, "-B", "-u", "-c", SETUP, storage, password],
-            cwd=checkout, stdout=subprocess.PIPE, text=True,
+            [sys.executable, "-B", "-u", "-c", SETUP, storage],
+            cwd=checkout, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
         ) as service:
             try:
+                service.stdin.write(password + "\n")
+                service.stdin.close()
                 port = int(service.stdout.readline().strip())
                 origin = f"http://127.0.0.1:{port}"
                 client = build_opener(HTTPCookieProcessor(http.cookiejar.CookieJar()))

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+  <title>Survival Server · Refúgio</title>
+  <rect width="512" height="512" rx="112" fill="#850e2c"/>
+  <path fill="#fbf5eb" fill-rule="evenodd" d="M256 57L417 165V180H333L269 108L212 174L202 160H219L199 138H212L193 112L174 138H186L166 160H183L157 191H417V244H204L417 326V365L256 455L95 365V326H299L95 244V165Z
+    M371 217.5a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z M121 352.5a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z M156 352.5a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z"/>
+  <g fill="#f36b4f"><path d="M242 180 269 138 296 180Z"/></g>
+</svg>

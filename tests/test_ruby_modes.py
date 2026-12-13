@@ -1,3 +1,4 @@
+import secrets
 import contextlib
 import json
 from pathlib import Path
@@ -8,11 +9,11 @@ import time
 import unittest
 from unittest.mock import patch
 
-import ruby_modes
+from survival import ruby_modes
 import server
 from test_management import ApiClient as Client
 
-PASSWORD = "modo-de-teste-isolado"
+PASSWORD = secrets.token_urlsafe(20)
 
 
 class RubyModesTests(unittest.TestCase):

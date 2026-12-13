@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+  <title>Survival Server · Escudo</title>
+  <path fill="#fbf5eb" fill-rule="evenodd" d="M164 72H410V141H161A13 13 0 0 0 161 167H313V184H201L410 270V357L256 447L102 357V295H303L102 202V129Z
+    M247 318H367A12 12 0 0 1 367 342H247A12 12 0 0 1 247 318Z
+    M328 106.5a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z M124 330a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z M159 330a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z"/>
+  <g fill="#f36b4f"><circle cx="375" cy="106.5" r="12"/></g>
+</svg>

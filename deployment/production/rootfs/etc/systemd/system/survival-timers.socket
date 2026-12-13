@@ -1,0 +1,13 @@
+[Unit]
+Description=Controle local dos timers Survival
+
+[Socket]
+ListenStream=/run/survival-timers.sock
+SocketUser=@SERVICE_USER@
+SocketMode=0600
+Accept=yes
+MaxConnections=3
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

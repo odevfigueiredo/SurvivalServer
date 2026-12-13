@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 
 from check_visual_ruby import FAKE_IP, MASK, READER, USER, go, login, seed, server
-from check_visual_nas import sample_png, visual_renderer
+from check_visual_servidor import sample_png, visual_renderer
 from test_preview import pdf_fixture
 
 
@@ -49,7 +49,8 @@ def captures(browser, origin, output, mobile=False):
 
         page.goto(origin)
         expect(page.locator("#loginScreen")).to_be_visible()
-        shot("01-login")
+        # Ruby 5 captures the shared login screen once for both galleries.
+        expect(page.locator("#loginPassword")).to_have_value("")
         login(page, origin, READER if mobile else USER)
         page.evaluate("showPage('ruby-legacy')")
         if not mobile:
@@ -58,7 +59,7 @@ def captures(browser, origin, output, mobile=False):
         if not mobile:
             go(page, "services", mobile)
             expect(page.locator(".nas-service-card:visible").get_by_text("ntfy", exact=True)).to_be_visible()
-            shot("03-servicos-nas")
+            shot("03-servicos-servidor")
         go(page, "library", mobile)
         expect(page.locator(".rg-zim-summary")).to_contain_text("3 arquivo(s)")
         if not mobile:

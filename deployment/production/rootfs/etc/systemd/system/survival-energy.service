@@ -1,5 +1,5 @@
 [Unit]
-Description=Survival NAS - Restaurar perfil energetico
+Description=Survival Server - Restaurar perfil energetico
 After=systemd-modules-load.service
 
 [Service]

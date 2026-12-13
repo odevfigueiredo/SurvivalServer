@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import ruby_family
+from survival import ruby_family
 import server
 
 SYSTEM = Path(__file__).resolve().parents[1] / "deployment/ruby/04-operations/system"

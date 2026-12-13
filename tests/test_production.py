@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import ruby_family
+from survival import ruby_family
 
 ROOT = Path(__file__).resolve().parents[1]
 PRODUCTION = ROOT / "deployment/production"
@@ -57,6 +57,22 @@ class DeploymentTests(unittest.TestCase):
             self.assertGreater(render.render(config, output), 100)
             app = output / "opt/survival-local/apps/survival-server"
             self.assertEqual((app / "static/ruby.js").read_bytes(), (ROOT / "static/ruby.js").read_bytes())
+            for relative in ("survival/ruby_timers.py", "static/ruby-timers.js", "static/ruby-icons/cabin.svg",
+                             "survival/ruby_media.py", "survival/requirements-visual.txt", "static/ruby-icons/globe.webp",
+                             "static/images/ruby-wallpaper-pine.webp"):
+                self.assertEqual((app / relative).read_bytes(), (ROOT / relative).read_bytes())
+            self.assertEqual((output / "usr/local/lib/survival/timers.py").read_bytes(),
+                             (ROOT / "survival/ruby_timers.py").read_bytes())
+            self.assertEqual(
+                {p.name for p in (ROOT / "survival").glob("*.py")},
+                {p.name for p in (app / "survival").glob("*.py")},
+            )
+            for path in (ROOT / "survival/exemplos").glob("*.md"):
+                self.assertEqual((app / "survival/exemplos" / path.name).read_bytes(), path.read_bytes())
+            for script in ("ruby_backup.py", "ruby_discovery.py", "ruby-collector.py"):
+                self.assertTrue((app / script).is_file())
+            socket_file = output / "etc/systemd/system/survival-timers.socket"
+            self.assertIn("SocketUser=" + values["SERVICE_USER"], socket_file.read_text(encoding="utf-8"))
             proxy = (output / "etc/nginx/conf.d/survival-server.conf").read_text(encoding="utf-8")
             self.assertIn('"demo.example:8446" 1;', proxy)
             self.assertIn("deny all;", proxy)

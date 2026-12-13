@@ -1,5 +1,5 @@
 [Unit]
-Description=Survival NAS - Atualizar biblioteca Kiwix
+Description=Survival Server - Atualizar biblioteca Kiwix
 After=survival-kiwix.service
 ConditionPathIsMountPoint=@NAS_ROOT@
 

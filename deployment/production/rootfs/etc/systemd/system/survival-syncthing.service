@@ -1,5 +1,5 @@
 [Unit]
-Description=Survival NAS - Syncthing
+Description=Survival Server - Syncthing
 After=network-online.target @MOUNT_UNIT@
 Wants=network-online.target
 RequiresMountsFor=@NAS_ROOT@

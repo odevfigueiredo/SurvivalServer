@@ -1,0 +1,11 @@
+[Unit]
+Description=Atualiza o inventário local de containers do Survival Server
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=15s
+Unit=survival-discovery.service
+
+[Install]
+WantedBy=timers.target

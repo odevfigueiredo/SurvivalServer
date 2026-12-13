@@ -1,3 +1,4 @@
+import secrets
 import concurrent.futures
 import http.cookiejar
 import json
@@ -48,8 +49,8 @@ class ApiClient:
 
 
 class UsersApiTests(unittest.TestCase):
-    password = 'Senha!Teste123'
-    new_password = 'NovaSenha!123'
+    password = secrets.token_urlsafe(20)
+    new_password = secrets.token_urlsafe(20)
 
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -65,6 +66,20 @@ class UsersApiTests(unittest.TestCase):
         self.addCleanup(server.shutdown)
         self.base = f'http://127.0.0.1:{server.server_address[1]}'
         self.admin = self.client('admin')
+
+    def test_device_cookie_choice_and_logout(self):
+        client = self.client()
+        credentials = {"username":"admin", "password":self.password}
+        for remember in (False, True):
+            self.assertEqual(client.request("/api/login","POST",dict(credentials,remember=remember))[0],200)
+            cookie = client.last_headers["Set-Cookie"]
+            self.assertEqual("Max-Age=" in cookie,remember)
+            self.assertIn("HttpOnly",cookie)
+            self.assertIn("SameSite=Strict",cookie)
+            client.csrf=client.request("/api/me")[1]["session"]["csrf"]
+            self.assertEqual(client.request("/api/logout","POST",{})[0],200)
+            self.assertIsNone(client.request("/api/me")[1]["session"])
+        self.assertEqual(client.request("/api/login","POST",dict(credentials,remember="false"))[0],400)
 
     def client(self, username=None):
         client = ApiClient(self.base)

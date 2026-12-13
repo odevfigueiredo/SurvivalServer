@@ -15,7 +15,7 @@ import unittest
 from unittest import mock
 import zipfile
 
-import ruby_hub as hub
+from survival import ruby_hub as hub
 from sdk import plugin
 
 

@@ -1,3 +1,4 @@
+import secrets
 import contextlib
 import hashlib
 import http.cookiejar
@@ -17,6 +18,11 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import server as core
+
+
+RESTORED_PASSWORD = secrets.token_urlsafe(20)
+LOGIN_PASSWORD = secrets.token_urlsafe(20)
+SETUP_PASSWORD = secrets.token_urlsafe(20)
 
 
 class BackupReliabilityTests(unittest.TestCase):
@@ -114,13 +120,13 @@ class BackupReliabilityTests(unittest.TestCase):
         self.assertEqual(core.verify_data(self.data), (1, []))
 
     def test_restore_upgrades_v01_schema_in_new_directory(self):
-        core.add_user(self.data, 'familia', 'LeituraTeste123!', 'leitor')
+        core.add_user(self.data, 'familia', RESTORED_PASSWORD, 'leitor')
         with contextlib.closing(core.connect(self.data)) as con:
             con.executescript('DROP TABLE emergency_plan; DROP TABLE audit;')
         core.backup_data(self.data, self.archive)
         recovered = self.root / 'nova-instalacao' / 'dados'
         self.assertEqual(core.main(['--data', str(recovered), 'restore', str(self.archive), '--yes']), 0)
-        self.assertEqual(core.check_password(recovered, 'familia', 'LeituraTeste123!')['role'], 'leitor')
+        self.assertEqual(core.check_password(recovered, 'familia', RESTORED_PASSWORD)['role'], 'leitor')
         self.assertEqual(core.plan_get(recovered)['contacts']['body'], '')
         self.assertEqual(core.verify_data(recovered), (1, []))
 
@@ -149,13 +155,13 @@ class SetupTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     core.main(command)
             self.assertTrue(core.data_paths(data)[0].is_file())
-            with mock.patch.object(core.getpass, 'getpass', side_effect=['AdminTeste123!'] * 2):
+            with mock.patch.object(core.getpass, 'getpass', side_effect=[SETUP_PASSWORD] * 2):
                 with mock.patch('builtins.input', return_value='n'):
                     self.assertEqual(core.main(command), 0)
             with mock.patch.object(core.getpass, 'getpass') as prompt:
                 self.assertEqual(core.main(command), 0)
                 prompt.assert_not_called()
-            self.assertEqual(core.check_password(data, 'admin', 'AdminTeste123!')['role'], 'admin')
+            self.assertEqual(core.check_password(data, 'admin', SETUP_PASSWORD)['role'], 'admin')
 
 
 class LibraryPaginationTests(unittest.TestCase):
@@ -163,7 +169,7 @@ class LibraryPaginationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             data = Path(temp) / 'dados'
             core.ensure_db(data)
-            core.add_user(data, 'familia', 'Leitura!Senha123', 'leitor')
+            core.add_user(data, 'familia', LOGIN_PASSWORD, 'leitor')
             count = 503
             digest = hashlib.sha256(b'a').hexdigest()
             with contextlib.closing(core.connect(data)) as con, con:
@@ -187,7 +193,7 @@ class LibraryPaginationTests(unittest.TestCase):
     def check_catalog_api(self, server, count):
         base = f'http://127.0.0.1:{server.server_address[1]}'
         opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
-        credentials = json.dumps({'username': 'familia', 'password': 'Leitura!Senha123'}).encode()
+        credentials = json.dumps({'username': 'familia', 'password': LOGIN_PASSWORD}).encode()
         login = urllib.request.Request(base + '/api/login', credentials, {'Content-Type': 'application/json'})
         with opener.open(login, timeout=5) as response:
             self.assertEqual(response.status, 200)

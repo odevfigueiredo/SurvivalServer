@@ -1,5 +1,5 @@
 [Unit]
-Description=Survival NAS - Download Manager Kiwix e WikDict
+Description=Survival Server - Download Manager Kiwix e WikDict
 Wants=network-online.target
 After=network-online.target
 RequiresMountsFor=@NAS_ROOT@

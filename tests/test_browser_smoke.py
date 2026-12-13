@@ -25,7 +25,7 @@ FIXTURE_COUNT = 53
 PAGE_SIZE = 50
 CHECKLIST = b"disponivel sem conexao - teste de busca pelo conteudo\n"
 PLAN = "Ponto principal: praça do bairro.\nPonto alternativo: casa da família."
-DEMO_LAN = "http://192.168.1.42:8765"
+DEMO_LAN = "http://192.0.2.42:8765"
 ADMIN_PASSWORD = secrets.token_urlsafe(18)
 READER_PASSWORD = secrets.token_urlsafe(18)
 
@@ -281,12 +281,17 @@ def capture_screenshots(browser, url, expect, directory):
             open_network(page, url, expect, mobile=mobile)
             expect(page.locator("#network-share-url")).to_have_value(DEMO_LAN)
             expect(page.locator("#network-share-qr")).to_be_visible()
-            page.screenshot(path=target / "acesso-rede.png", animations="disabled", full_page=mobile)
+            private = page.locator(
+                ".network-address-value, .network-qr-image, .network-qr, "
+                "#network-session-url, #network-share-url, #network-lan-interface"
+            )
+            page.screenshot(path=target / "acesso-rede.png", animations="disabled", full_page=mobile,
+                            mask=[private], mask_color="#211821")
 
             go_to_page(page, "accounts", mobile=mobile)
             expect(page.locator("#accountRows")).to_contain_text("familia")
             page.screenshot(path=target / "contas.png", animations="disabled", full_page=mobile)
-    print(f"Capturas com IPv4 de demonstração: {directory}")
+    print("Capturas concluídas com endereços e QR ocultos.")
 
 
 def run(channel=None, *, lan=False, screenshots=None):

@@ -18,4 +18,4 @@ for FW in /usr/sbin/iptables /usr/sbin/ip6tables; do
     done
 done
 
-echo "Survival NAS - Docker Firewall aplicado"
+echo "Survival Server - Docker Firewall aplicado"

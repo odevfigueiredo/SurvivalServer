@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="224" height="224" viewBox="0 0 100 100">
+  <title>Início</title>
+  <rect x="1.5" y="1.5" width="97" height="97" rx="22" fill="#775045" stroke="#fff" stroke-opacity=".13" stroke-width=".9"/>
+  <g fill="#faf3ea">
+    <path d="M15 53 46 20Q50 16 54 20L65 32V25H73V41L85 53Q88 57 84 60Q81 62 78 59L50 29 22 59Q19 62 16 60Q12 57 15 53Z"/>
+    <path fill-rule="evenodd" d="M25 62 50 36 75 62V76Q75 79 72 79H56V62H44V79H28Q25 79 25 76ZM46 48H54V56H46Z"/>
+  </g>
+</svg>

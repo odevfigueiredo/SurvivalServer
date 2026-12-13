@@ -199,6 +199,9 @@ function showAuth(notice = ''){
   if (!$('#uploadModal').hidden) closeUploadModal();
   $('#loginScreen').hidden=false;
   $('#loginPassword').value='';
+  $('#loginRemember').checked=false;
+  $('#loginError').hidden=true;
+  revealPassword(false);
   $('#loginNotice').textContent = notice;
   $('#loginNotice').hidden = !notice;
 }
@@ -257,7 +260,10 @@ function drawDashboard(){
   });
 }
 function toggleMenu(open){
+  open = open && window.matchMedia('(max-width:850px)').matches;
   $('#sidebar').classList.toggle('open', open);
+  $('.main-area').inert = open;
+  document.body.classList.toggle('r5-menu-open',open);
   $('#navScrim').hidden = !open;
   $('#menuBtn').setAttribute('aria-expanded', String(open));
   $('#menuBtn').setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
@@ -272,7 +278,7 @@ function showPage(page, moveFocus = true){
     if (active) el.setAttribute('aria-current', 'page');
     else el.removeAttribute('aria-current');
   });
-  $('#breadcrumb').textContent={home:'INÍCIO',apps:'APLICATIVOS',plugins:'SURVIVAL HUB',modes:'MODOS',backups:'BACKUPS','ruby-legacy':'RUBY CLÁSSICO',services:'SERVIÇOS DO NAS',library:'BIBLIOTECA',emergency:'PLANO FAMILIAR',health:'INTEGRIDADE',guide:'ACESSO NA REDE',accounts:'CONTAS',settings:'CONFIGURAÇÕES'}[page]||page;
+  $('#breadcrumb').textContent={home:'INÍCIO',apps:'APLICATIVOS',plugins:'SURVIVAL HUB',modes:'MODOS',timers:'TIMERS',backups:'BACKUPS','ruby-legacy':'RUBY CLÁSSICO',services:'SERVIÇOS DO SERVIDOR',library:'BIBLIOTECA',emergency:'PLANO FAMILIAR',health:'INTEGRIDADE',guide:'ACESSO NA REDE',accounts:'CONTAS',settings:'CONFIGURAÇÕES'}[page]||page;
   if (page === 'settings') $('#settingsButton').setAttribute('aria-current', 'page');
   else $('#settingsButton').removeAttribute('aria-current');
   if (page !== 'settings' && location.hash === '#settings') {
@@ -489,10 +495,17 @@ async function uploadFiles(event) {
   }
   await refresh();
 }
+function revealPassword(visible){
+  $('#loginPassword').type=visible?'text':'password';
+  $('#togglePassword').setAttribute('aria-label',visible?'Ocultar senha':'Mostrar senha');
+  $('#togglePassword use').setAttribute('href','/vendor/ruby5-icons.svg#'+(visible?'hide':'show'));
+}
 async function login(event){
   event.preventDefault(); const button=$('#loginForm button[type=submit]');button.disabled=true;$('#loginError').hidden=true;
   try{
-    await api('/api/login',{method:'POST',json:{username:$('#loginUsername').value.trim(),password:$('#loginPassword').value}});
+    await api('/api/login',{method:'POST',json:{username:$('#loginUsername').value.trim(),password:$('#loginPassword').value,remember:$('#loginRemember').checked}});
+    $('#loginPassword').value='';
+    revealPassword(false);
     const result=await api('/api/me');session=result.session;await showApp();
   }catch(err){$('#loginError').textContent=err.message;$('#loginError').hidden=false;}
   finally{button.disabled=false;}
@@ -623,8 +636,13 @@ async function init(){
   window.addEventListener('hashchange', () => {
     if (session && location.hash === '#settings') showPage('settings');
   });
+  $('#togglePassword').addEventListener('click',()=>revealPassword($('#loginPassword').type==='password'));
   $('#loginForm').addEventListener('submit',login);
-  $('#logout').addEventListener('click',async()=>{try{await api('/api/logout',{method:'POST'});}catch{}session=null;showAuth();});
+  $('#logout').addEventListener('click',async()=>{
+    try { await api('/api/logout',{method:'POST'}); }
+    catch { if(session) toast('Não foi possível encerrar a sessão. Confira a conexão e tente novamente.'); return; }
+    session=null; $('#loginUsername').value=''; showAuth();
+  });
   $('#searchInput').addEventListener('input', () => {
     clearTimeout(searchTimer);
     filePage = 1;
@@ -664,6 +682,17 @@ async function init(){
     const open = !$('#sidebar').classList.contains('open');
     toggleMenu(open);
     if (open) ($('#sidebar [aria-current="page"]') || $('#sidebar .nav-link'))?.focus();
+  });
+  $('#r5MenuClose').addEventListener('click', () => { toggleMenu(false); $('#menuBtn').focus(); });
+  window.matchMedia('(max-width:850px)').addEventListener('change', () => toggleMenu(false));
+  $('#sidebar').addEventListener('keydown', event => {
+    if (!$('#sidebar').classList.contains('open') || event.key !== 'Tab') return;
+    const items = [...$('#sidebar').querySelectorAll('button')].filter(node => node.getClientRects().length && !node.disabled);
+    const first = items[0], last = items[items.length - 1];
+    if ((event.shiftKey && document.activeElement === first) || (!event.shiftKey && document.activeElement === last)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
   });
   $('#navScrim').addEventListener('click',()=>{toggleMenu(false);$('#menuBtn').focus();});
   document.addEventListener('keydown', event=>{

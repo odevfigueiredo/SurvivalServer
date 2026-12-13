@@ -1,0 +1,24 @@
+[Unit]
+Description=Inventário local de containers para o Survival Server
+After=docker.service
+ConditionPathExists=/run/docker.sock
+
+[Service]
+Type=oneshot
+User=root
+Group=survival-server
+UMask=0077
+RuntimeDirectory=survival-ruby-discovery
+RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=yes
+ExecStart=/usr/bin/python3 -I -B /usr/local/lib/survival-discovery/collector.py --publish
+TimeoutStartSec=20s
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateDevices=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=

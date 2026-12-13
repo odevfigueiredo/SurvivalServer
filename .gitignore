@@ -39,3 +39,21 @@ __pycache__/
 /docs/INTEGRACAO_SINAL_BACKUP.md
 /docs/MEMORIA_DO_PROJETO.md
 /docs/PROMPT_PARA_CODEX.md
+
+# Ambiente opcional para envio de imagens
+/.venv/
+
+# Resultados descartáveis e material de acesso local
+/deployment/ruby/02-global/tests/fixture.html
+/testes_completos.txt
+/testes_v01.txt
+/dist/
+.pytest_cache/
+.ssh/
+id_rsa
+id_ecdsa
+id_ed25519
+*.ppk
+id_*.pub
+known_hosts
+authorized_keys

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+  <title>Survival Server · Sinal</title>
+  <path fill="#fbf5eb" fill-rule="evenodd" d="M181 118H312Q324 118 324 128Q324 132 320 136C304 152 316 176 341 176Q337 183 325 183H192C157 183 151 214 184 223L346 266C399 280 424 308 424 354C424 407 384 441 331 441H114Q88 441 88 415V394Q88 368 114 368H325C359 368 364 337 333 329L165 284C114 270 88 243 88 201C88 154 128 118 181 118Z
+    M118 404.5a13 13 0 1 0 26 0a13 13 0 1 0 -26 0Z M156 404.5a13 13 0 1 0 26 0a13 13 0 1 0 -26 0Z"/>
+  <path fill="none" stroke="#fbf5eb" stroke-width="18" stroke-linecap="round" d="M335 109A41 41 0 0 1 382 150M329 74A77 77 0 0 1 418 150"/>
+  <g fill="#f36b4f"><circle cx="341" cy="150" r="16"/></g>
+</svg>

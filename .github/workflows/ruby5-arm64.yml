@@ -7,11 +7,12 @@ on:
     branches: [main]
     paths:
       - '**.py'
+      - 'survival/requirements-visual.txt'
       - 'deployment/**'
       - 'sdk/**'
       - 'static/**'
       - '.github/workflows/ruby5-arm64.yml'
-      - 'iniciar_linux.sh'
+      - 'deployment/iniciar_linux.sh'
 
 permissions:
   contents: read
@@ -35,6 +36,7 @@ jobs:
       - name: Executar a suíte em ARM64
         run: |
           test "$(uname -m)" = aarch64
+          python -m pip install -r survival/requirements-visual.txt
           python -m unittest discover -s tests -p 'test_*.py' -v
           python -m unittest discover -s deployment/ruby/03-catalog/tests -p 'test_*.py' -v
 
@@ -49,7 +51,7 @@ jobs:
           import os
           import socket
 
-          import ruby_discovery as discovery
+          from survival import ruby_discovery as discovery
 
           with socket.socket() as listener:
               listener.bind(("127.0.0.1", 0))
@@ -79,16 +81,16 @@ jobs:
           set -euo pipefail
           folder="$(mktemp -d)"
           trap 'rm -rf -- "$folder"' EXIT
-          bash -n iniciar_linux.sh
+          bash -n deployment/iniciar_linux.sh
           python deployment/production/render.py deployment/production/config.example.json \
             "$folder/rootfs"
           python - "$folder/rootfs" <<'PY'
           from pathlib import Path
           import sys
 
-          from ruby_discovery import parse_nginx, reconcile_inventory
+          from survival.ruby_discovery import parse_nginx, reconcile_inventory
 
           path = Path(sys.argv[1]) / "etc/nginx/conf.d/survival-kiwix.conf"
-          routes = reconcile_inventory(parse_nginx(path.read_text(), path.name), "nas.example")
-          assert "https://nas.example:8450/" in {route["url"] for route in routes}, routes
+          routes = reconcile_inventory(parse_nginx(path.read_text(), path.name), "servidor.example")
+          assert "https://servidor.example:8450/" in {route["url"] for route in routes}, routes
           PY

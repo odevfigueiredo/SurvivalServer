@@ -1,5 +1,5 @@
 [Unit]
-Description=Survival NAS - Jellyfin
+Description=Survival Server - Jellyfin
 Requires=docker.service
 RequiresMountsFor=@NAS_ROOT@
 BindsTo=@MOUNT_UNIT@

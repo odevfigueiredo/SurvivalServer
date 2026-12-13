@@ -1,3 +1,4 @@
+import secrets
 import contextlib
 import http.client
 import io
@@ -12,7 +13,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import external_library as external
+from survival import external_library as external
 import server as core
 
 
@@ -57,7 +58,7 @@ class HttpClient:
 
 
 class TemporaryDataTests(unittest.TestCase):
-    password = 'Senha!Amostra123'
+    password = secrets.token_urlsafe(20)
 
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#0b1018">
+  <meta name="theme-color" content="#750327">
   <link rel="icon" href="/ruby-icons/home.webp" type="image/webp">
   <title>Survival Server — Biblioteca Offline</title>
   <link rel="stylesheet" href="/app.css">
@@ -20,6 +20,7 @@
   <script src="/settings.js" defer></script>
   <link rel="stylesheet" href="/ruby5.css">
   <script src="/ruby-backup.js" defer></script>
+  <script src="/ruby-timers.js" defer></script>
   <script src="/ruby5.js" defer></script>
 </head>
 <body>
@@ -27,24 +28,27 @@
     <button type="button" id="navScrim" class="nav-scrim" aria-hidden="true" tabindex="-1" hidden></button>
     <aside class="sidebar" id="sidebar">
       <div class="brand">
-        <div class="brand-icon">S<span class="brand-dot">.</span></div>
+        <div class="brand-icon"><img src="/ruby-icons/home.webp" alt="" width="36" height="36"></div>
         <div class="brand-copy"><strong>Survival Server</strong><small>Biblioteca offline</small></div>
+        <button type="button" id="r5MenuClose" class="r5-top-button" aria-label="Fechar menu"></button>
       </div>
-      <p class="nav-caption">MENU PRINCIPAL</p>
       <nav class="navigation" aria-label="Menu principal">
+        <span class="nav-caption">Painel</span>
         <button class="nav-link active" data-icon="home" data-page="home" aria-current="page">Início</button>
         <button class="nav-link" data-icon="grid" data-page="apps">Aplicativos</button>
         <button class="nav-link" data-icon="plugin" data-page="plugins">Survival Hub</button>
         <button class="nav-link" data-icon="sliders" data-page="modes">Modos</button>
         <button class="nav-link" data-icon="settings" data-page="settings">Configurações</button>
-        <span class="nav-caption r5-secondary-label">RECURSOS LOCAIS</span>
-        <button class="nav-link" data-icon="link" data-page="services">Atalhos NAS</button>
+        <span class="nav-caption r5-secondary-label">Recursos locais</span>
+        <button class="nav-link" data-icon="link" data-page="services">Atalhos do Servidor</button>
         <button class="nav-link" data-icon="book" data-page="library">Biblioteca</button>
         <button class="nav-link" data-icon="people" data-page="emergency">Plano familiar</button>
         <button class="nav-link" data-icon="network" data-page="guide">Acesso na rede</button>
+        <span class="nav-caption r5-secondary-label admin-only" hidden>Administração</span>
         <button class="nav-link admin-only" data-icon="shield" data-page="health" hidden>Diagnóstico</button>
+        <button class="nav-link admin-only" data-icon="clock" data-page="timers" hidden>Timers</button>
         <button class="nav-link admin-only" data-icon="archive" data-page="backups" hidden>Backups</button>
-        <button class="nav-link admin-only" data-icon="people" data-page="accounts" hidden>Contas</button>
+        <button class="nav-link admin-only" data-icon="user" data-page="accounts" hidden>Contas</button>
       </nav>
       <p class="nav-caption cat-label">ACESSO RÁPIDO</p>
       <nav class="navigation" id="quickCats" aria-label="Categorias"></nav>
@@ -56,9 +60,9 @@
       <header class="topbar">
         <button class="icon-btn mobile-menu" id="menuBtn" aria-label="Abrir menu" aria-controls="sidebar" aria-expanded="false">☰</button>
         <button type="button" class="r5-top-button" id="r5Sidebar" aria-label="Recolher menu" title="Menu lateral"></button>
-        <div class="breadcrumb">CENTRAL / <span id="breadcrumb">VISÃO GERAL</span></div>
+        <div class="breadcrumb"><span id="breadcrumb">INÍCIO</span></div>
         <div class="top-actions">
-          <button type="button" class="r5-top-button" id="r5Search" aria-label="Busca global" title="Busca global (Ctrl+K)"></button>
+          <button type="button" class="r5-top-button r5-search-trigger" id="r5Search" aria-label="Busca global" title="Busca global (Ctrl+K)"><span>Buscar no servidor</span><kbd>Ctrl K</kbd></button>
           <button type="button" class="r5-top-button admin-only" id="r5Activity" aria-label="Atividades e notificações" title="Atividade recente" hidden></button>
           <span class="offline-badge"><span class="mini-dot" aria-hidden="true"></span> REDE LOCAL</span>
           <button type="button" id="settingsButton" class="icon-btn settings-button" data-go="settings" aria-label="Abrir configurações" title="Configurações"><span aria-hidden="true">⚙</span></button>
@@ -67,11 +71,9 @@
       <main class="content">
         <section id="page-home" class="page active r5">
           <header class="r5-hero">
-            <div>
-              <p class="r5-eyebrow">CENTRAL LOCAL</p>
-              <h1 id="r5Title">Survival Server</h1>
-              <p id="r5Greeting"></p>
-            </div>
+            <img class="r5-hero-mark" src="/ruby-icons/home.webp" alt="" width="56" height="56">
+            <h1 id="r5Title">Survival Server</h1>
+            <p id="r5Greeting"></p>
             <button type="button" class="r5-button r5-profile" data-go="modes" id="r5ActiveMode">Modos operacionais</button>
           </header>
           <div id="r5Dashboard" aria-busy="true"></div>
@@ -79,11 +81,12 @@
         <section id="page-apps" class="page r5"><h1>Aplicativos</h1><div id="r5Apps"></div></section>
         <section id="page-plugins" class="page r5"><h1>Survival Hub</h1><div id="r5Hub"></div></section>
         <section id="page-modes" class="page r5"><h1>Modos operacionais</h1><div id="r5Modes"></div></section>
+        <section id="page-timers" class="page r5 admin-only" hidden><h1>Timers</h1><div id="r5Timers"></div></section>
         <section id="page-backups" class="page r5 admin-only" hidden><h1>Backups</h1><div id="r5Backup"></div></section>
         <section id="page-ruby-legacy" class="page">
           <div class="portal-hero">
             <div class="portal-hero-content">
-              <h1>Seu Survival NAS <span>offline.</span></h1>
+              <h1>Seu Survival Server <span>offline.</span></h1>
               <p>Biblioteca, entretenimento e ferramentas locais em uma central, mesmo sem internet.</p>
               <div class="portal-actions">
                 <button class="primary-button" data-go="services">Abrir serviços <span aria-hidden="true">→</span></button>
@@ -102,9 +105,9 @@
           <div class="category-grid" id="categoryGrid"></div>
         </section>
         <section id="page-services" class="page">
-          <div class="portal-page-heading"><div class="intro-line">CENTRAL SURVIVAL NAS</div><h1>Seus <span>serviços.</span></h1><p class="lead">Atalhos locais. O estado instalado é configurado manualmente; não indica disponibilidade em tempo real.</p></div>
+          <div class="portal-page-heading"><div class="intro-line">CENTRAL SURVIVAL SERVER</div><h1>Seus <span>serviços.</span></h1><p class="lead">Atalhos locais. O estado instalado é configurado manualmente; não indica disponibilidade em tempo real.</p></div>
           <div class="nas-service-grid" id="allServices"></div>
-          <p class="portal-local-note nas-note">Conecte-se à rede residencial ou ao hotspot do NAS. Os serviços usam suas próprias contas e certificados.</p>
+          <p class="portal-local-note nas-note">Conecte-se à rede residencial ou ao hotspot do Servidor. Os serviços usam suas próprias contas e certificados.</p>
         </section>
         <section id="page-library" class="page">
           <div class="section-row library-head"><div><div class="intro-line">ARQUIVOS LOCAIS</div><h1>Sua <span>biblioteca.</span></h1><p>Pesquise pelo nome, descrição ou pelo conteúdo de textos e arquivos Markdown.</p></div><button id="uploadButton" class="primary-button admin-only" hidden>＋ Adicionar arquivo</button></div>
@@ -171,7 +174,7 @@
                   <option value="apps">Aplicativos</option>
                   <option value="plugins">Survival Hub</option>
                   <option value="modes">Modos</option>
-                  <option value="services">Atalhos NAS</option>
+                  <option value="services">Atalhos do Servidor</option>
                   <option value="emergency">Plano familiar</option>
                   <option value="guide">Acesso na rede</option>
                   <option value="settings">Configurações</option>
@@ -232,8 +235,8 @@
                   </div>
                   <label class="settings-toggle"><input id="settingsPreviews" type="checkbox"> <span>Exibir miniaturas na biblioteca</span></label>
                   <details class="portal-details settings-services">
-                    <summary>Atalhos dos serviços do NAS</summary>
-                    <p>Edite a porta e a visibilidade dos atalhos. Os serviços continuam sendo administrados no NAS.</p>
+                    <summary>Atalhos dos serviços do Servidor</summary>
+                    <p>Edite a porta e a visibilidade dos atalhos. Os serviços continuam sendo administrados no Servidor.</p>
                     <div id="settingsServices"></div>
                   </details>
                   <div class="portal-actions">
@@ -248,8 +251,9 @@
                 <button type="button" data-go="guide" class="secondary-button">Endereço da rede <span aria-hidden="true">↗</span></button>
                 <button type="button" data-go="library" class="secondary-button">Biblioteca <span aria-hidden="true">↗</span></button>
                 <button type="button" data-go="emergency" class="secondary-button">Plano familiar <span aria-hidden="true">↗</span></button>
-                <button type="button" data-go="services" class="secondary-button">Serviços do NAS <span aria-hidden="true">↗</span></button>
+                <button type="button" data-go="services" class="secondary-button">Serviços do Servidor <span aria-hidden="true">↗</span></button>
                 <button type="button" data-go="accounts" class="secondary-button admin-only" hidden>Contas e permissões <span aria-hidden="true">↗</span></button>
+                <button type="button" data-go="timers" class="secondary-button admin-only" hidden>Timers do servidor <span aria-hidden="true">↗</span></button>
                 <button type="button" data-go="backups" class="secondary-button admin-only" hidden>Central de backups <span aria-hidden="true">↗</span></button>
                 <button type="button" data-go="health" class="secondary-button admin-only" hidden>Integridade e operações <span aria-hidden="true">↗</span></button>
               </div>
@@ -300,19 +304,26 @@
   </div>
 
   <section class="login-screen" id="loginScreen">
-    <div class="login-glow"></div><div class="login-card">
-      <div class="login-logo">S<span>.</span></div>
-      <div class="intro-line">SISTEMA AUTÔNOMO · ACESSO LOCAL</div>
-      <h1>Sobrevivência começa com <span>preparação.</span></h1>
-      <p>Entre para acessar sua biblioteca de conhecimento e documentos da rede local.</p>
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="login-logo"><img src="/ruby-icons/home.webp" alt="" width="54" height="54"></div>
+        <div><strong>Survival Server</strong><span>Acesso local</span></div>
+      </div>
+      <h1>Acesse sua conta</h1>
       <p id="loginNotice" class="settings-feedback" role="status" hidden></p>
-      <form id="loginForm" method="post" action="/api/login">
-        <label>USUÁRIO<input id="loginUsername" name="username" value="familia" autocomplete="username" required maxlength="32"></label>
-        <label>SENHA<input id="loginPassword" name="password" type="password" autocomplete="current-password" required></label>
+      <form id="loginForm" method="post" action="/api/login" autocomplete="on">
+        <label for="loginUsername">Usuário</label>
+        <input id="loginUsername" name="username" placeholder="Seu usuário" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="32">
+        <label for="loginPassword">Senha</label>
+        <div class="login-secret">
+          <input id="loginPassword" name="password" type="password" placeholder="Sua senha" autocomplete="current-password" required maxlength="256">
+          <button type="button" id="togglePassword" aria-label="Mostrar senha"><svg class="r5-symbol" aria-hidden="true"><use href="/vendor/ruby5-icons.svg#show"></use></svg></button>
+        </div>
+        <label class="login-remember"><input id="loginRemember" type="checkbox" aria-describedby="rememberHint">Manter conectado neste dispositivo</label>
+        <small id="rememberHint">Use apenas em um dispositivo pessoal. A sessão dura até o limite definido pelo servidor.</small>
         <p class="form-error" id="loginError" role="alert" hidden></p>
-        <button class="primary-button login-submit" type="submit">Entrar no servidor <span>→</span></button>
+        <button class="primary-button login-submit" type="submit">Entrar no servidor <span aria-hidden="true">→</span></button>
       </form>
-      <div class="login-foot"><span class="glow-dot"></span> SEM NUVEM · SEM INTERNET · REDE LOCAL</div>
     </div>
   </section>
 

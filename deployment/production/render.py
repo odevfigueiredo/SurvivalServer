@@ -1,4 +1,4 @@
-"""Render the recovered NAS tree into a new staging directory for offline review."""
+"""Render the recovered server tree into a new staging directory for offline review."""
 import argparse
 import hashlib
 import ipaddress
@@ -108,10 +108,21 @@ def render(config, output, *, maps_assets=None):
         files[relative] = (text, executable)
     project = HERE.parents[1]
     app = Path(values["INSTALL_ROOT_REL"]) / "apps/survival-server"
-    runtime = [project / name for name in ("server.py", "external_library.py", "preview.py", "ruby-collector.py", "ruby_family.py", "ruby_modes.py", "ruby_hub.py", "ruby_discovery.py", "ruby_backup.py")]
+    package = project / "survival"
+    runtime = [project / "server.py", package / "requirements-visual.txt"]
+    runtime.extend(package.glob("*.py"))
+    runtime.extend((package / "exemplos").glob("*.md"))
     runtime.extend(path for path in (project / "static").rglob("*") if path.is_file())
     for path in runtime:
-        files[app / path.relative_to(project)] = (path.read_bytes(), path.name == "ruby-collector.py")
+        files[app / path.relative_to(project)] = (path.read_bytes(), False)
+
+    # Keep entry points used by existing systemd units and external schedules.
+    for script, module in (("ruby-collector", "ruby_collector"), ("ruby_backup", "ruby_backup"),
+                           ("ruby_discovery", "ruby_discovery")):
+        command = f'#!/usr/bin/env python3\nfrom runpy import run_module\nrun_module("survival.{module}", run_name="__main__")\n'
+        files[app / (script + ".py")] = (command, True)
+    # The privileged service must not import the web application's writable tree.
+    files[Path("usr/local/lib/survival/timers.py")] = ((project / "survival" / "ruby_timers.py").read_bytes(), False)
     if maps_assets is not None:
         manifest = json.loads((HERE / "maps-assets.json").read_text(encoding="utf-8"))
         origin = maps_assets.resolve(strict=True)

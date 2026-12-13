@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="224" height="224" viewBox="0 0 100 100" fill="#f6f0e8">
+<rect x="1.5" y="1.5" width="97" height="97" rx="22" fill="#514d5b" stroke="#fff" stroke-opacity=".13" stroke-width=".9"/>
+<path fill-rule="evenodd" d="M26 52Q26 42 32 38Q27 22 34 20Q42 17 45 34H55Q58 17 66 20Q73 22 68 38Q74 42 74 52V61Q74 76 50 76Q26 76 26 61Z"/><circle cx="40" cy="50" r="3" fill="#514d5b"/><circle cx="60" cy="50" r="3" fill="#514d5b"/><path fill="none" stroke="#514d5b" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" d="M46 60L50 63L54 60M50 63V66"/>
+</svg>

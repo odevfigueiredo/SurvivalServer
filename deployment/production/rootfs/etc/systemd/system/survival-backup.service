@@ -1,5 +1,5 @@
 [Unit]
-Description=Survival NAS - Backup das configuracoes
+Description=Survival Server - Backup das configuracoes
 
 [Service]
 Type=oneshot

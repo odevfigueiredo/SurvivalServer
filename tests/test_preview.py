@@ -1,3 +1,4 @@
+import secrets
 from contextlib import ExitStack
 import http.client
 import io
@@ -16,8 +17,8 @@ from types import SimpleNamespace
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import external_library as ext
-import preview
+from survival import external_library as ext
+from survival import preview
 import server as core
 
 
@@ -123,7 +124,7 @@ class PreviewHTTPFixture(unittest.TestCase):
         self.directory = Path(temp.name)
         self.data = self.directory / "dados"
         core.ensure_db(self.data)
-        self.password = "Leitura-fixture-123"
+        self.password = secrets.token_urlsafe(20)
         core.add_user(self.data, "leitor", self.password, "leitor")
 
     def start_server(self, *, roots=None):

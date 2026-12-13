@@ -8,7 +8,7 @@ import threading
 import unittest
 from unittest import mock
 
-import ruby_hub
+from survival import ruby_hub
 from sdk import plugin
 import server
 

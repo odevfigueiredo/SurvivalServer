@@ -194,7 +194,7 @@ public final class MainActivity extends Activity {
             return true;
         });
         ui.add(card, addressField, 9);
-        ui.add(card, ui.label("Se o NAS usa HTTPS, inclua https:// e a porta do portal.", 13, MUTED, false), 9);
+        ui.add(card, ui.label("Se o servidor usa HTTPS, inclua https:// e a porta do portal.", 13, MUTED, false), 9);
 
         autoConnect = new CheckBox(this);
         autoConnect.setText(R.string.reconnect);
@@ -239,7 +239,7 @@ public final class MainActivity extends Activity {
     private void setFeedback(String text, boolean error) {
         if (feedback == null) return;
         feedback.setText(text);
-        feedback.setTextColor(error ? ACCENT : MUTED);
+        feedback.setTextColor(error ? ERROR : MUTED);
         feedback.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
@@ -326,12 +326,13 @@ public final class MainActivity extends Activity {
         portal = ui.column();
         portal.setBackgroundColor(BACKGROUND);
         LinearLayout bar = ui.row();
+        bar.setBackgroundColor(ui.ruby);
         bar.setPadding(ui.dp(12), ui.dp(4), ui.dp(5), ui.dp(4));
         bar.setMinimumHeight(ui.dp(62));
         bar.addView(logo(), new LinearLayout.LayoutParams(ui.dp(36), ui.dp(36)));
         LinearLayout words = ui.column();
         words.setPadding(ui.dp(10), 0, 0, 0);
-        words.addView(ui.label("Survival Server", 16, TEXT, true));
+        words.addView(ui.label("Survival Server", 16, ui.onRuby, true));
         boolean showVersion = version.matches("[0-9A-Za-z.\\-]{1,24}");
         words.addView(ui.label(showVersion ? "Servidor local • " + version : "Conexão local", 12, MINT, false));
         bar.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
@@ -342,7 +343,8 @@ public final class MainActivity extends Activity {
         portalProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         portalProgress.setMax(100);
         portalProgress.setVisibility(View.GONE);
-        portalProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+        portalProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(ui.ruby));
+        portalProgress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(ui.onRuby));
         portal.addView(portalProgress, new LinearLayout.LayoutParams(-1, ui.dp(3)));
 
         portalBody = new FrameLayout(this);
@@ -532,6 +534,7 @@ public final class MainActivity extends Activity {
         LinearLayout panel = ui.column();
         panel.setBackgroundColor(BACKGROUND);
         LinearLayout controls = ui.row();
+        controls.setBackgroundColor(ui.ruby);
         controls.addView(ui.icon("‹", "Voltar à biblioteca", this::closePreview));
         TextView title = ui.label("Visualização do arquivo", 16, TEXT, true);
         controls.addView(title, new LinearLayout.LayoutParams(0, -2, 1));

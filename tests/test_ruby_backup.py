@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import secrets
 import base64
 import contextlib
 import datetime as dt
@@ -13,7 +14,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import ruby_backup as backup
+from survival import ruby_backup as backup
 import server
 
 
@@ -27,9 +28,9 @@ class TestBackupRuby5(unittest.TestCase):
         self.vault = self.base / "cofre autorizado"
         self.vault.mkdir(mode=0o700)
         server.ensure_db(self.data)
-        server.add_user(self.data, "admin", "SenhaFicticiaUma123!", "admin")
-        server.add_user(self.data, "outro-admin", "SenhaFicticiaDuas123!", "admin")
-        server.add_user(self.data, "leitor", "SenhaFicticiaTres123!", "leitor")
+        server.add_user(self.data, "admin", secrets.token_urlsafe(20), "admin")
+        server.add_user(self.data, "outro-admin", secrets.token_urlsafe(20), "admin")
+        server.add_user(self.data, "leitor", secrets.token_urlsafe(20), "leitor")
         self.con = self.stack.enter_context(contextlib.closing(server.connect(self.data)))
         env = {name: value for name, value in os.environ.items() if not name.startswith("SURVIVAL_GUARDIAN_")}
         env.pop("SURVIVAL_RUBY_RESTIC_STATUS", None)
@@ -101,7 +102,7 @@ class TestBackupRuby5(unittest.TestCase):
                 self.call("arca_export", {"id": result["id"]})
             with self.con:
                 self.con.execute("DELETE FROM users WHERE username='admin'")
-            server.add_user(self.data, "admin", "OutraContaFicticia123!", "admin")
+            server.add_user(self.data, "admin", secrets.token_urlsafe(20), "admin")
             self.assertEqual(self.call("snapshot")["arca"], [])
             with self.assertRaisesRegex(ValueError, "indisponível"):
                 self.call("arca_export", {"id": result["id"]})

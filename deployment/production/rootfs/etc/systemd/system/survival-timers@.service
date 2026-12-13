@@ -1,0 +1,22 @@
+[Unit]
+Description=Aplicar ajuste de timer Survival
+
+[Service]
+ExecStart=/usr/bin/python3 -I -B /usr/local/lib/survival/timers.py
+StandardInput=socket
+StandardError=journal
+User=root
+UMask=0022
+RuntimeMaxSec=45
+NoNewPrivileges=yes
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/etc/systemd/system
+RestrictAddressFamilies=AF_UNIX
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+LockPersonality=yes
+RestrictSUIDSGID=yes

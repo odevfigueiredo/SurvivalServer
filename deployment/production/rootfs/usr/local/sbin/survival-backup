@@ -26,7 +26,6 @@ CANDIDATES=(
     etc/nginx
     etc/netdata
     etc/cockpit
-    etc/ssh
     etc/systemd/system
     etc/systemd/journald.conf.d
     etc/rpi/swap.conf.d
@@ -46,6 +45,7 @@ CANDIDATES=(
     usr/local/sbin/survival-fan.sh
     usr/local/sbin/survival-power.py
     usr/local/sbin/survival-energy
+    usr/local/lib/survival/timers.py
     usr/local/sbin/survival-control
     usr/local/sbin/survival-backup
     usr/local/sbin/survival-backup-retention

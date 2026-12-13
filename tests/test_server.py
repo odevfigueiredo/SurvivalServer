@@ -1,3 +1,4 @@
+import secrets
 import contextlib
 import http.cookiejar
 import io
@@ -15,13 +16,17 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import server as core
 
+ADMIN_PASSWORD = secrets.token_urlsafe(20)
+READER_PASSWORD = secrets.token_urlsafe(20)
+
+
 class _DataTestCase(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.path = Path(self.tmp.name) / 'data'
         core.ensure_db(self.path)
-        core.add_user(self.path, 'admin', 'Teste!Senha123', 'admin')
-        core.add_user(self.path, 'familia', 'Familia!Senha123', 'leitor')
+        core.add_user(self.path, 'admin', ADMIN_PASSWORD, 'admin')
+        core.add_user(self.path, 'familia', READER_PASSWORD, 'leitor')
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -29,19 +34,20 @@ class _DataTestCase(unittest.TestCase):
 
 class CoreTests(_DataTestCase):
     def test_network_announces_private_addresses_and_real_port(self):
-        interfaces = ['192.168.1.9', '192.168.1.9', '10.0.0.4', '127.0.0.1', '0.0.0.0', '8.8.8.8']
+        # Documentation-only addresses, including a repeated interface and multicast.
+        interfaces = ['192.0.2.40', '198.51.100.12', '192.0.2.40', '127.0.0.1', '0.0.0.0', '224.0.0.1']
         with mock.patch.object(core, 'local_ipv4_addresses', return_value=interfaces):
-            access = core.access_info(('0.0.0.0', 9876), '10.0.0.4')
+            access = core.access_info(('0.0.0.0', 9876), '198.51.100.12')
         self.assertTrue(access['lan_enabled'])
         self.assertEqual(access['access_urls'], [
-            {'url': 'http://10.0.0.4:9876', 'kind': 'lan'},
-            {'url': 'http://192.168.1.9:9876', 'kind': 'lan'},
+            {'url': 'http://198.51.100.12:9876', 'kind': 'lan'},
+            {'url': 'http://192.0.2.40:9876', 'kind': 'lan'},
             {'url': 'http://127.0.0.1:9876', 'kind': 'loopback'},
         ])
 
     def test_password_roles(self):
         self.assertIsNone(core.check_password(self.path,'admin','errada'))
-        self.assertEqual(core.check_password(self.path,'familia','Familia!Senha123')['role'],'leitor')
+        self.assertEqual(core.check_password(self.path,'familia',READER_PASSWORD)['role'],'leitor')
         with self.assertRaises(ValueError): core.add_user(self.path, 'foo', 'curta', 'leitor')
 
     def test_import_search_verify(self):
@@ -120,7 +126,7 @@ class HttpTests(_DataTestCase):
         data=res.read()
         return res.status, (json.loads(data) if res.headers.get_content_type()=='application/json' else data)
 
-    def login(self, who='admin', password='Teste!Senha123'):
+    def login(self, who='admin', password=ADMIN_PASSWORD):
         code,_=self.request('/api/login','POST',{'username':who,'password':password})
         self.assertEqual(code,200)
         self.csrf=self.request('/api/me')[1]['session']['csrf']
@@ -152,11 +158,11 @@ class HttpTests(_DataTestCase):
         self.assertEqual(self.request('/api/files/'+fid+'/download',check=False)[0],401)
         for path in ('/','/app.css','/app.js','/api/health'):
             self.assertEqual(self.request(path)[0],200)
-        self.login('familia','Familia!Senha123')
+        self.login('familia',READER_PASSWORD)
         self.assertEqual(self.request('/api/files/'+fid+'/download')[1],b'Biblioteca local')
 
     def test_reader_no_upload_and_csrf(self):
-        self.login('familia','Familia!Senha123')
+        self.login('familia',READER_PASSWORD)
         self.assertEqual(self.request('/api/files/upload?filename=x.txt','POST',b'a',check=False)[0],403)
         self.assertEqual(self.request('/api/stats')[0],200)
         self.csrf='errado'
@@ -164,7 +170,7 @@ class HttpTests(_DataTestCase):
 
     def test_access_requires_login_and_distinguishes_loopback(self):
         self.assertEqual(self.request('/api/access', check=False)[0], 401)
-        self.login('familia', 'Familia!Senha123')
+        self.login('familia', READER_PASSWORD)
         status, access = self.request('/api/access')
         self.assertEqual(status, 200)
         self.assertEqual(access, {
